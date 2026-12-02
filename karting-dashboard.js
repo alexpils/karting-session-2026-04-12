@@ -15,6 +15,12 @@ const CONFIG = {
     K06: 'Gerald', K07: 'Stefan', K08: 'Alex', K09: 'Robert', K10: 'Daniel',
   },
   yellowFlags: { Race: [14] },
+  // Race lap 1 is timed from each kart's own pass of the line, so karts further back on the grid
+  // start their clock later. Every grid slot behind pole adds this much to the real race time.
+  // The grid is the qualifying order. 1.38 s per slot puts Stefan and Alex level at the flag.
+  gridDelayPerSlot: 1.38,
+  // Official finishing order, left to right on the race timesheet.
+  raceFinishOrder: ['K07', 'K08', 'K06', 'K02', 'K05', 'K01', 'K10', 'K04', 'K09', 'K03'],
   lapAxisMax: 76,               // lap charts cap the y axis here; slower laps run off the top
   defaultHighlight: 'K08',
   defaultCompare: 'K07',
@@ -126,17 +132,29 @@ function buildModel(raw) {
   }
   const karts = sessions.Race.karts;
 
-  // Race classification: most laps first, then lowest total time.
+  // Starting grid = qualifying order by best lap; each slot behind pole starts the clock later.
+  const Q = sessions.Qualifying;
+  const grid = [...karts].sort((a, b) => Q.stats[a].best - Q.stats[b].best);
+  const gridPos = Object.fromEntries(grid.map((k, i) => [k, i + 1]));
+  const delay = Object.fromEntries(grid.map((k, i) => [k, i * CONFIG.gridDelayPerSlot]));
+
+  // Race classification: the official finishing order if given, else most laps then lowest race time.
+  // Race time = sum of lap times + start delay for the grid slot.
   const R = sessions.Race;
   const maxLaps = Math.max(...karts.map(k => R.stats[k].count));
+  const official = CONFIG.raceFinishOrder || [];
   const classification = karts
-    .map(k => ({ k, laps: R.stats[k].count, total: R.stats[k].total }))
-    .sort((a, b) => b.laps - a.laps || a.total - b.total);
+    .map(k => ({ k, laps: R.stats[k].count, lapSum: R.stats[k].total, delay: delay[k], total: R.stats[k].total + delay[k] }))
+    .sort((a, b) => {
+      const ia = official.indexOf(a.k), ib = official.indexOf(b.k);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      return b.laps - a.laps || a.total - b.total;
+    });
   const winner = classification[0];
   classification.forEach((r, i) => {
     r.pos = i + 1;
     r.lapsDown = maxLaps - r.laps;
-    r.gap = r.lapsDown ? null : r.total - winner.total;
+    r.gap = r.lapsDown ? null : Math.round((r.total - winner.total) * 100) / 100;
   });
 
   // Best-lap rank within each session
@@ -149,13 +167,14 @@ function buildModel(raw) {
 
   // Lap-time range across the day (for the shared lap-chart axis)
   const allTimes = Object.values(sessions).flatMap(s => karts.flatMap(k => valid(s.times[k])));
-  return { sessions, karts, classification, winner, maxLaps, rank, lapAxisMin: Math.floor(Math.min(...allTimes)) };
+  return { sessions, karts, classification, winner, maxLaps, rank, gridPos, delay, lapAxisMin: Math.floor(Math.min(...allTimes)) };
 }
 
+// Real race-time gap after each lap, including the start delay of each driver's grid slot.
 function headToHead(a, b) {
   const ta = D.sessions.Race.times[a], tb = D.sessions.Race.times[b];
   const out = [];
-  let ca = 0, cb = 0;
+  let ca = D.delay[a], cb = D.delay[b];
   for (let i = 0; i < ta.length; i++) {
     if (ta[i] == null || tb[i] == null) break;
     ca += ta[i]; cb += tb[i];
@@ -308,12 +327,15 @@ const emphasisLegend = (shape = 'line') => {
 // Charts
 // ─────────────────────────────────────────────────────────────────────────────
 const CHARTS = {};
+const gapText = r => (r.lapsDown ? `${r.lapsDown} lap${r.lapsDown > 1 ? 's' : ''} down` : r.pos === 1 ? 'winner' : r.gap === 0 ? 'dead heat' : `+${r.gap.toFixed(2)} s`);
+const delayNote = () => `Race time = lap times + ${CONFIG.gridDelayPerSlot.toFixed(2)} s for every grid slot behind pole, because lap 1 is timed from each kart’s own pass of the line. Grid = qualifying order.`;
 
 // 1 ─ Race result: ranked bars, gap to the winner
 CHARTS['race-result'] = {
   section: 'Race',
   title: () => 'Race result',
-  sub: () => `Gap to the winner after ${D.maxLaps} laps, by total race time`,
+  sub: () => `Official finishing order, gap to the winner after ${D.maxLaps} laps`,
+  note: delayNote,
   legend: () => emphasisLegend('rect'),
   render(width) {
     const rows = D.classification;
@@ -334,8 +356,9 @@ CHARTS['race-result'] = {
       svg.append(sv('text', { class: 'lbl' + (cls !== 'ctx' ? ' strong' : ''), x: m.l - 10, y: y + barH / 2 + 4, 'text-anchor': 'end' }, name(r.k)));
       const marks = [];
       let labelX = x(0) + 8, label;
-      if (r.lapsDown) label = `${r.lapsDown} lap${r.lapsDown > 1 ? 's' : ''} down`;
-      else if (r.gap === 0) label = `Winner · ${clock(r.total)}`;
+      if (r.lapsDown) label = gapText(r);
+      else if (r.pos === 1) label = `Winner · ${clock(r.total)}`;
+      else if (r.gap === 0) label = 'Dead heat';
       else {
         const bar = sv('path', { class: `mark f-${cls}`, d: hBarPath(x(0), y, x(r.gap), barH) });
         svg.append(bar); marks.push(bar);
@@ -349,7 +372,8 @@ CHARTS['race-result'] = {
         title: `P${r.pos} · ${name(r.k)} (${r.k})`,
         rows: [
           { value: clock(r.total), label: 'total race time' },
-          { value: r.lapsDown ? `${r.lapsDown} lap down` : r.gap === 0 ? 'winner' : `+${r.gap.toFixed(2)} s`, label: 'gap to winner' },
+          { value: gapText(r), label: 'gap to winner' },
+          { value: `P${D.gridPos[r.k]}`, label: `grid · start delay ${r.delay.toFixed(2)} s` },
           { value: secs(s.best), label: `best lap (lap ${s.bestLap}) · ${kmh(s.best)}` },
         ],
       }));
@@ -362,7 +386,8 @@ CHARTS['race-result'] = {
       { label: 'Driver', get: r => `${name(r.k)} (${r.k})` },
       { label: 'Laps', num: true, get: r => r.laps },
       { label: 'Total time', num: true, get: r => clock(r.total) },
-      { label: 'Gap', num: true, get: r => r.lapsDown ? `${r.lapsDown} lap down` : r.gap === 0 ? '—' : `+${r.gap.toFixed(2)} s` },
+      { label: 'Gap', num: true, get: r => (r.pos === 1 ? '—' : gapText(r)) },
+      { label: 'Grid', num: true, get: r => `P${D.gridPos[r.k]}` },
     ],
     rows: D.classification, key: r => r.k,
   }),
@@ -377,14 +402,14 @@ CHARTS['battle'] = {
     { cls: 'hl', label: `${name(state.hl)} ahead`, shape: 'rect' },
     { cls: 'cmp', label: `${name(state.cmp)} ahead`, shape: 'rect' },
   ] : [],
-  note: () => state.cmp ? 'Sums each driver’s lap times. Assumes both drivers’ lap 1 is timed from the same start signal, so grid position adds no offset.' : '',
+  note: () => (state.cmp ? delayNote() : ''),
   render(width) {
     if (!state.cmp) return el('p', { class: 'empty' }, 'Pick a driver under “Compare with” to see the gap lap by lap.');
     const pts = headToHead(state.hl, state.cmp);
     const H = 300, m = { t: 20, r: 112, b: 30, l: 52 };
     const maxAbs = Math.max(0.5, ...pts.map(p => Math.abs(p.gap)));
     const tv = ticks(-maxAbs, maxAbs, 6);
-    const lim = Math.max(Math.abs(tv[0]), Math.abs(tv.at(-1)), maxAbs);
+    const lim = Math.max(Math.abs(tv[0]), Math.abs(tv.at(-1)), maxAbs * 1.25); // headroom for the zone labels
     const x = lin(1, pts.length, m.l, width - m.r), y = lin(-lim, lim, H - m.b, m.t);
     const svg = svgRoot(width, H, `Gap between ${name(state.hl)} and ${name(state.cmp)} per lap.`);
     yGrid(svg, tv.filter(t => t !== 0), y, m.l, width - m.r, t => `${signed(t, 1)} s`);
@@ -415,8 +440,8 @@ CHARTS['battle'] = {
     svg.append(sv('text', { class: 'tick', x: m.l + 8, y: m.t + 12 }, `▲ ${name(state.hl)} ahead`));
     svg.append(sv('text', { class: 'tick', x: m.l + 8, y: H - m.b - 8 }, `▼ ${name(state.cmp)} ahead`));
     const last = pts.at(-1);
-    const winnerName = last.gap > 0 ? name(state.hl) : name(state.cmp);
-    endLabels(svg, [{ x0: x(last.lap), y: y(last.gap), text: winnerName, sub: `+${Math.abs(last.gap).toFixed(2)} s` }], x(last.lap) + 10);
+    const level = Math.abs(last.gap) < 0.005;
+    endLabels(svg, [{ x0: x(last.lap), y: y(last.gap), text: level ? 'Dead heat' : name(last.gap > 0 ? state.hl : state.cmp), sub: level ? '0.00 s' : `+${Math.abs(last.gap).toFixed(2)} s` }], x(last.lap) + 10);
 
     bindCrosshair(svg, {
       xs: pts.map(p => x(p.lap)), top: m.t, bottom: H - m.b, left: m.l, right: width - m.r,
@@ -426,7 +451,7 @@ CHARTS['battle'] = {
         return {
           title: `After lap ${p.lap}${flag}`,
           rows: [
-            { value: `${Math.abs(p.gap).toFixed(2)} s`, label: `${name(who)} ahead`, em: true },
+            Math.abs(p.gap) < 0.005 ? { value: '0.00 s', label: 'level', em: true } : { value: `${Math.abs(p.gap).toFixed(2)} s`, label: `${name(who)} ahead`, em: true },
             { cls: 'hl', value: secs(p.a), label: `${name(state.hl)} lap time` },
             { cls: 'cmp', value: secs(p.b), label: `${name(state.cmp)} lap time` },
           ],
@@ -443,7 +468,7 @@ CHARTS['battle'] = {
         { label: 'Lap', num: true, get: p => p.lap },
         { label: `${name(state.hl)} lap`, num: true, get: p => f2(p.a) },
         { label: `${name(state.cmp)} lap`, num: true, get: p => f2(p.b) },
-        { label: 'Ahead', get: p => (p.gap > 0 ? name(state.hl) : p.gap < 0 ? name(state.cmp) : 'level') },
+        { label: 'Ahead', get: p => (Math.abs(p.gap) < 0.005 ? 'level' : p.gap > 0 ? name(state.hl) : name(state.cmp)) },
         { label: 'Gap', num: true, get: p => `${Math.abs(p.gap).toFixed(2)} s` },
       ],
       rows: headToHead(state.hl, state.cmp),
@@ -653,14 +678,15 @@ CHARTS['results'] = {
     const R = D.sessions.Race.stats, T = D.sessions.Training.stats, Q = D.sessions.Qualifying.stats;
     const byK = Object.fromEntries(D.classification.map(r => [r.k, r]));
     const rows = D.karts.map(k => ({
-      k, pos: byK[k].pos, total: byK[k].lapsDown ? Infinity : byK[k].total, gap: byK[k].gap,
+      k, pos: byK[k].pos, grid: D.gridPos[k], total: byK[k].lapsDown ? Infinity : byK[k].total, gap: byK[k].gap,
       lapsDown: byK[k].lapsDown, rBest: R[k].best, rMed: R[k].runMedian, rStd: R[k].std, qBest: Q[k].best, tBest: T[k].best,
     }));
     const cols = [
       { key: 'pos', label: 'Pos', num: true, get: r => r.pos },
+      { key: 'grid', label: 'Grid', num: true, get: r => `P${r.grid}` },
       { key: 'name', label: 'Driver', get: r => `${name(r.k)} (${r.k})`, sortVal: r => name(r.k) },
-      { key: 'total', label: 'Race time', num: true, get: r => clock(D.sessions.Race.stats[r.k].total) + (r.lapsDown ? ` (${r.lapsDown} lap down)` : '') },
-      { key: 'gap', label: 'Gap', num: true, get: r => (r.lapsDown ? '—' : r.gap === 0 ? '—' : `+${r.gap.toFixed(2)}`), sortVal: r => (r.lapsDown ? Infinity : r.gap) },
+      { key: 'total', label: 'Race time', num: true, get: r => clock(byK[r.k].total) + (r.lapsDown ? ` (${r.lapsDown} lap down)` : '') },
+      { key: 'gap', label: 'Gap', num: true, get: r => (r.pos === 1 || r.lapsDown ? '—' : r.gap === 0 ? 'dead heat' : `+${r.gap.toFixed(2)}`), sortVal: r => (r.lapsDown ? Infinity : r.gap) },
       { key: 'rBest', label: 'Race best', num: true, get: r => f2(r.rBest), rank: r => D.rank.Race[r.k] },
       { key: 'rMed', label: 'Race median', num: true, get: r => f2(r.rMed) },
       { key: 'rStd', label: 'Race σ', num: true, get: r => f2(r.rStd) },
@@ -784,7 +810,7 @@ function headline() {
 
   const improved = karts.map(k => ({ k, d: S.Race.stats[k].best - S.Training.stats[k].best })).sort((a, b) => a.d - b.d)[0];
   let closest = null;
-  for (let i = 1; i < c.length; i++) {
+  for (let i = 2; i < c.length; i++) { // the fight for the win is in the hero tile
     if (c[i].lapsDown || c[i - 1].lapsDown) continue;
     const d = c[i].total - c[i - 1].total;
     if (!closest || d < closest.d) closest = { a: c[i - 1], b: c[i], d };
@@ -804,7 +830,9 @@ function headline() {
   const row1 = el('div', { class: 'tiles' });
   row1.append(
     tile({ hero: true, label: `Race winner · ${name(D.winner.k)} (${D.winner.k})`, value: clock(D.winner.total),
-      detail: [`${D.maxLaps} laps · `, who(`${(second.total - D.winner.total).toFixed(2)} s`), ` ahead of ${name(second.k)}`] }),
+      detail: second.gap === 0
+        ? [`${D.maxLaps} laps · `, who(`dead heat with ${name(second.k)}`), ' · classified first on the timesheet']
+        : [`${D.maxLaps} laps · `, who(`${second.gap.toFixed(2)} s`), ` ahead of ${name(second.k)}`] }),
     tile({ label: 'Pole position', value: secs(S.Qualifying.stats[pole].best), detail: [who(name(pole)), ` · Qualifying lap ${S.Qualifying.stats[pole].bestLap}`] }),
     tile({ label: 'Fastest lap of the day', value: secs(fastest.t), detail: [who(name(fastest.k)), ` · ${fastest.id} lap ${fastest.lap}`] }),
     tile({ label: 'Field got faster', value: `${signed(gain)} s`, detail: [`Average best lap, Training ${f2(avgBest('Training'))} → Race ${f2(avgBest('Race'))}`] }),
@@ -814,7 +842,7 @@ function headline() {
   const row2 = el('div', { class: 'tiles three', style: 'margin-top:16px' });
   row2.append(
     tile({ label: 'Most improved', value: `${signed(improved.d)} s`, detail: [who(name(improved.k)), ` · best lap ${f2(S.Training.stats[improved.k].best)} → ${f2(S.Race.stats[improved.k].best)}`] }),
-    tile({ label: 'Closest finish', value: `${closest.d.toFixed(2)} s`, detail: [who(name(closest.a.k)), ` P${closest.a.pos} vs `, who(name(closest.b.k)), ` P${closest.b.pos} after ${D.maxLaps} laps`] }),
+    tile({ label: 'Closest fight behind the leaders', value: `${closest.d.toFixed(2)} s`, detail: [who(name(closest.a.k)), ` P${closest.a.pos} vs `, who(name(closest.b.k)), ` P${closest.b.pos} after ${D.maxLaps} laps`] }),
     tile({ label: 'Slowest lap of the day', value: secs(odd.t), detail: [who(name(odd.k)), ` · ${odd.id} lap ${odd.lap}, ${odd.over.toFixed(1)} s slower than a typical lap`] }),
   );
   frag.append(row2);
