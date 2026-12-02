@@ -3,25 +3,187 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Karting Dashboard</title>
+  <title>Karting Session — 12 April 2026</title>
+  <script>
+    // Apply the saved theme before first paint so the page never flashes.
+    try { const t = localStorage.getItem('karting-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
   <style>
-    body{font:14px/1.45 system-ui,sans-serif;background:#0f172a;color:#e5e7eb;margin:20px}
-    h1,h2,h3{margin:0 0 10px}.muted{color:#94a3b8}.small{font-size:12px}
-    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px}
-    .card{background:#1e293b;border-radius:14px;padding:16px;box-shadow:0 10px 24px rgba(0,0,0,.25)}
-    .wide{grid-column:1/-1}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-    .stat{background:#111827;border-radius:10px;padding:10px 12px}.big{font-size:24px;font-weight:700}
-    .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.item{display:flex;align-items:center;gap:6px;font-size:12px;background:#111827;padding:4px 8px;border-radius:999px}
-    .sw{width:10px;height:10px;border-radius:999px;display:inline-block}svg{width:100%;height:auto;display:block;background:#0b1220;border-radius:10px}
-    table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;border-bottom:1px solid #334155;text-align:left}th{color:#94a3b8}
-    .toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}
-    .heat td{font-variant-numeric:tabular-nums}
+    /* ── Colour roles (dataviz reference palette; light + dark selected separately) ── */
+    :root {
+      color-scheme: light;
+      --page: #f9f9f9;
+      --surface: #ffffff;
+      --ink: #191919;
+      --ink-2: #666666;
+      --grid: #e7e7e7;
+      --axis: #c2c2c2;
+      --border: rgba(11, 11, 11, 0.10);
+      --hl: #257de0;      /* categorical slot 1: highlighted driver */
+      --cmp: #f47230;     /* categorical slot 2: comparison driver */
+      --ctx: #cbcbcb;     /* de-emphasis: every other driver */
+      --good: #006c10;
+      --wash: rgba(37, 125, 224, 0.07);
+      --control: #f1f1f1;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:where(:not([data-theme="light"])) {
+        color-scheme: dark;
+        --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+        --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
+        --hl: #338ced; --cmp: #e76624; --ctx: #4a4a4a; --good: #53c556;
+        --wash: rgba(51, 140, 237, 0.12); --control: #242424;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.10);
+      --hl: #338ced; --cmp: #e76624; --ctx: #4a4a4a; --good: #53c556;
+      --wash: rgba(51, 140, 237, 0.12); --control: #242424;
+    }
+
+    /* ── Page ── */
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--page); color: var(--ink);
+      font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 32px 24px 64px; }
+    header.page { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    h1 { font-size: 24px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+    h2 { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin: 40px 0 12px; }
+    h3 { font-size: 15px; font-weight: 600; margin: 0; }
+    .muted { color: var(--ink-2); }
+    p { margin: 0; }
+
+    /* ── Controls ── */
+    .filters {
+      position: sticky; top: 0; z-index: 5; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;
+      padding: 12px 0; margin-bottom: 8px; background: var(--page); border-bottom: 1px solid var(--border);
+    }
+    .filters label { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+    select {
+      font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 28px 6px 10px; appearance: none; cursor: pointer;
+      background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(135deg, var(--ink-2) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 52%, calc(100% - 9px) 52%; background-size: 5px 5px; background-repeat: no-repeat;
+    }
+    .key { display: inline-block; width: 14px; height: 2px; border-radius: 1px; vertical-align: middle; }
+    .key.rect { width: 10px; height: 10px; border-radius: 3px; }
+    .key.hl { background: var(--hl); } .key.cmp { background: var(--cmp); } .key.ctx { background: var(--ctx); }
+    .seg { display: inline-flex; background: var(--control); border-radius: 8px; padding: 2px; gap: 2px; }
+    .seg button {
+      font: inherit; font-size: 12px; color: var(--ink-2); background: transparent; border: 0; border-radius: 6px;
+      padding: 4px 10px; cursor: pointer;
+    }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px var(--border); }
+    button:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+
+    /* ── Stat tiles ── */
+    .tiles { display: grid; grid-template-columns: 1.6fr repeat(2, 1fr); gap: 16px; }
+    .tiles.three { grid-template-columns: repeat(3, 1fr); }
+    .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .tile .label { color: var(--ink-2); font-size: 13px; }
+    .tile .value { font-size: 28px; font-weight: 600; letter-spacing: -0.01em; margin: 2px 0; }
+    .tile .detail { color: var(--ink-2); font-size: 13px; }
+    .tile.hero { grid-row: span 2; display: flex; flex-direction: column; justify-content: center; padding: 24px; }
+    .tile.hero .value { font-size: 56px; line-height: 1.1; margin: 6px 0 8px; }
+    .tile .who { color: var(--ink); font-weight: 600; }
+    .delta-good { color: var(--good); }
+
+    /* ── Cards ── */
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px 16px; min-width: 0; }
+    .card.full { grid-column: 1 / -1; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .card-head .sub { color: var(--ink-2); font-size: 13px; margin-top: 2px; }
+    .card-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+    .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 4px; font-size: 12px; color: var(--ink-2); }
+    .legend span.item { display: inline-flex; align-items: center; gap: 6px; }
+    .chart { margin-top: 8px; position: relative; }
+    .chart svg { display: block; overflow: visible; }
+    .note { color: var(--ink-2); font-size: 12px; margin-top: 8px; }
+    .empty { color: var(--ink-2); padding: 48px 0; text-align: center; }
+
+    /* ── SVG marks ── */
+    .gridline { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+    .axisline { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
+    .tick { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
+    .lbl { fill: var(--ink); font-size: 12px; }
+    .lbl.strong { font-weight: 600; }
+    .lbl2 { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+    .line.ctx { stroke-width: 1.5; }
+    .line.ink { stroke: var(--ink-2); }
+    .s-hl { stroke: var(--hl); } .s-cmp { stroke: var(--cmp); } .s-ctx { stroke: var(--ctx); }
+    .f-hl { fill: var(--hl); } .f-cmp { fill: var(--cmp); } .f-ctx { fill: var(--ctx); }
+    .wash-hl { fill: var(--hl); fill-opacity: 0.12; } .wash-cmp { fill: var(--cmp); fill-opacity: 0.12; }
+    .ring { stroke: var(--surface); stroke-width: 2; }
+    .median { stroke: var(--surface); stroke-width: 2; }
+    .leader { stroke: var(--axis); stroke-width: 1; }
+    .crosshair { stroke: var(--ink-2); stroke-width: 1; shape-rendering: crispEdges; pointer-events: none; }
+    .row-wash { fill: var(--wash); }
+    .hit { fill: transparent; outline: none; }
+    .mark { transition: opacity .12s; }
+    .lift { opacity: 0.75; }
+
+    /* ── Tooltip ── */
+    #tip {
+      position: fixed; z-index: 20; pointer-events: none; min-width: 140px; max-width: 280px;
+      background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 8px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.14); padding: 8px 10px; font-size: 12px;
+    }
+    #tip .tip-title { color: var(--ink-2); margin-bottom: 4px; }
+    #tip .tip-row { display: flex; align-items: center; gap: 8px; padding: 1px 0; }
+    #tip .tip-val { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 52px; }
+    #tip .tip-lbl { color: var(--ink-2); }
+    #tip .tip-row.em .tip-lbl { color: var(--ink); }
+    #tip .key.none { background: transparent; }
+
+    /* ── Tables ── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+    th { color: var(--ink-2); font-weight: 500; font-size: 12px; }
+    th.sortable { cursor: pointer; user-select: none; }
+    th.sortable:hover { color: var(--ink); }
+    th[aria-sort="ascending"]::after { content: " ↑"; } th[aria-sort="descending"]::after { content: " ↓"; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.hl-row td, tr.cmp-row td { background: var(--wash); }
+    tr.hl-row td:first-child { box-shadow: inset 3px 0 0 var(--hl); }
+    tr.cmp-row td:first-child { box-shadow: inset 3px 0 0 var(--cmp); }
+    td .rank { color: var(--ink-2); font-size: 11px; margin-left: 4px; }
+
+    @media (max-width: 860px) {
+      .grid, .tiles, .tiles.three { grid-template-columns: 1fr; }
+      .tile.hero { grid-row: auto; }
+      .tile.hero .value { font-size: 48px; }
+    }
+    @media print {
+      .filters { position: static; }
+      #tip { display: none; }
+    }
   </style>
 </head>
 <body>
-  <h1>Karting Session Dashboard</h1>
-  <p class="muted">Training, Qualifying and Race views from your karting session.</p>
-  <div id="app" class="grid"></div>
+  <div class="wrap">
+    <header class="page">
+      <div>
+        <h1>Karting session</h1>
+        <p class="muted" id="subtitle">Sunday 12 April 2026 · Training, Qualifying and Race</p>
+      </div>
+      <div class="seg" role="group" aria-label="Colour theme" id="theme">
+        <button type="button" data-theme-value="auto">Auto</button>
+        <button type="button" data-theme-value="light">Light</button>
+        <button type="button" data-theme-value="dark">Dark</button>
+      </div>
+    </header>
+
+    <div id="app"><p class="empty">Loading lap times…</p></div>
+  </div>
+  <div id="tip" role="tooltip" hidden></div>
   <script src="./karting-dashboard.js"></script>
 </body>
 </html>

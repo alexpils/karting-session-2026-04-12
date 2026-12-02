@@ -1,555 +1,913 @@
-const RAW = {
-  Training: `Lap;K01;K02;K03;K04;K05;K06;K07;K08;K09;K10
-1;81,83;75,87;85,29;78,93;78,33;74,96;71,27;72,58;84,85;83,66
-2;76,07;70,72;78,39;72,92;72,94;71,6;68,81;67,8;76,24;74,48
-3;76,07;71,18;76,57;74,54;71,08;70,27;67,67;70,11;75,3;73,68
-4;73,07;70,51;81,74;71,3;71,39;69,77;72,88;71,64;75,96;76,45
-5;72,88;70,29;79,02;71,35;71,34;69,1;74,93;67,37;74,55;72,18
-6;75,49;70,08;76,61;70,59;70,7;70,8;67,76;67,6;72,37;72,72
-7;71,46;69,36;76,43;70,22;71,37;69,89;68,38;66,74;71,54;70,66
-8;74;70,19;81,02;70,23;74,31;69,63;67,18;66,79;71,81;72,27
-9;70,43;70,11;75,04;72,7;72,22;68,88;69,27;66,92;71,07;69,55
-10;70,03;69,05;73,78;69,38;69,4;68,94;67,49;66,41;70,69;68,4
-11;69,9;69,15;;69,48;71,12;68,52;67,75;66,19;70,43;73,16
-12;;;;;;68,94;69,12;66,92;;`,
-  Qualifying: `Lap;K01;K02;K03;K04;K05;K06;K07;K08;K09;K10
-1;69,41;68,12;71,08;69,72;69,8;68,01;68,15;66,2;69,96;69,51
-2;96,41;73,12;83,99;74,25;73,27;73,66;73,92;75,5;79,25;71,35
-3;68,47;68,97;72,47;70,53;67,99;67,99;67,74;66,07;69,14;68,39
-4;68,31;67,95;70,93;71,53;69,24;67,42;66,72;65,98;68,66;69,43
-5;69;68,06;72,04;68,28;68,67;67,53;66,89;66,28;68,83;69,59
-6;68,71;69,15;74,89;68,99;69,93;68,02;66,78;67,53;68,89;68,75
-7;68,64;68,88;71,94;68,22;68,05;67,99;66,44;65,96;69,8;68,51
-8;68,46;67,99;75,16;68,45;68,73;68,67;65,98;66,47;69,03;70,55
-9;68,68;67,6;72,94;68,23;68,54;67,93;67,33;65,21;69,34;68,22
-10;71,05;67,05;73,63;72,02;68,49;67,65;66,01;65,85;69,29;68,19
-11;68,77;68,55;72,72;67,39;68,36;67,44;69,58;66,28;69,85;69,11
-12;;68,14;;67,73;69,98;68,25;65,6;65,95;;69,26`,
-  Race: `Lap;K01;K02;K03;K04;K05;K06;K07;K08;K09;K10
-1;80,94;81,41;79,08;81,01;80,51;80,64;81,43;82,05;80,2;80,89
-2;67,46;67,17;70,52;76,88;67,64;67,88;66,64;65,45;68,07;67,85
-3;68,64;67,32;71,43;69,05;69,79;66,9;65,41;65,42;68;67,55
-4;68,66;67,42;69,17;67,8;70,61;67,52;66,82;68,38;69,9;68,28
-5;67,11;68,25;69,69;67,42;67,19;66,75;65,94;66,67;67,06;67,2
-6;66,83;67,77;69,43;68,93;67,14;67,41;67,1;66,31;67,79;67,2
-7;66,85;68,31;70,64;67,37;67,05;67,03;65,94;65,6;67,03;67,3
-8;68,73;66,99;72,74;68,82;66,29;67,24;65,35;65,49;67,18;67,28
-9;67,11;67,15;73,81;67,97;67,1;67,3;65,09;66,06;66,75;67,39
-10;67,82;66,31;72,94;67,62;67,78;67,52;65,16;65,2;68,4;69,83
-11;67,84;66,84;73,78;68,03;66,42;66,44;65,21;65,73;67,27;68,93
-12;66,8;66,66;77,23;66,6;66,53;66,71;68,63;67,31;67,56;67,64
-13;67,1;66,35;74,05;67;66,55;66,42;65,72;65,37;68,31;68,34
-14;66,94;67,03;72,92;70,54;67,12;66,9;69,25;69,14;78,6;69,31
-15;66,49;67,38;73,04;67,21;66,49;67,68;65,49;65,89;67,32;66,97
-16;66,84;67,11;72,04;67,01;67,18;65,87;66,49;65,96;67,88;67,78
-17;66,33;67,44;;71,35;66,97;67,28;64,31;65,33;69,11;67,83`
+'use strict';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Configuration: everything that is not in the CSV files
+// ─────────────────────────────────────────────────────────────────────────────
+const CONFIG = {
+  trackKm: 0.720,
+  sessions: [
+    { id: 'Training', file: './chrono1.csv' },
+    { id: 'Qualifying', file: './chrono2.csv' },
+    { id: 'Race', file: './race.csv' },
+  ],
+  drivers: {
+    K01: 'Nino', K02: 'Bernhard', K03: 'Marcus', K04: 'Friedrich', K05: 'Peter',
+    K06: 'Gerald', K07: 'Stefan', K08: 'Alex', K09: 'Robert', K10: 'Daniel',
+  },
+  yellowFlags: { Race: [14] },
+  lapAxisMax: 76,               // lap charts cap the y axis here; slower laps run off the top
+  defaultHighlight: 'K08',
+  defaultCompare: 'K07',
 };
 
-const COLORS = {
-  Training:'#60a5fa', Qualifying:'#34d399', Race:'#f59e0b',
-  K01:'#38bdf8', K02:'#60a5fa', K03:'#818cf8', K04:'#a78bfa', K05:'#c084fc',
-  K06:'#e879f9', K07:'#f472b6', K08:'#fb7185', K09:'#fb923c', K10:'#a3e635'
-};
+// ─────────────────────────────────────────────────────────────────────────────
+// Small helpers
+// ─────────────────────────────────────────────────────────────────────────────
+const NS = 'http://www.w3.org/2000/svg';
+const $ = (sel, root = document) => root.querySelector(sel);
 
-const KART_NAMES = {
-  K01:'Nino',
-  K02:'Bernhard',
-  K03:'Marcus',
-  K04:'Friedrich',
-  K05:'Peter',
-  K06:'Gerald',
-  K07:'Stefan',
-  K08:'Alex',
-  K09:'Robert',
-  K10:'Daniel'
-};
-
-function kartLabel(k, short=false){
-  return short ? (KART_NAMES[k] || k) : `${KART_NAMES[k] || k} (${k})`;
+function el(tag, attrs = {}, text) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) node.setAttribute(k, v);
+  if (text != null) node.textContent = text;
+  return node;
+}
+function sv(tag, attrs = {}, text) {
+  const node = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) if (v != null) node.setAttribute(k, v);
+  if (text != null) node.textContent = text;
+  return node;
 }
 
-function parseCsv(text){
-  const lines=text.trim().split(/\r?\n/).filter(Boolean);
-  const header=lines[0].split(';');
-  const rows=lines.slice(1).map(line=>{
-    const cells=line.split(';');
-    const o={};
-    header.forEach((h,i)=>o[h]=(cells[i]??'').trim());
-    o.Lap=Number(o.Lap);
-    for(const k of header.slice(1)) o[k]=o[k]===''?null:Number(o[k].replace(',','.'));
-    return o;
-  });
-  return {header,rows};
+const valid = a => a.filter(v => v != null && !Number.isNaN(v));
+const sum = a => valid(a).reduce((s, v) => s + v, 0);
+const mean = a => { const v = valid(a); return v.length ? sum(v) / v.length : null; };
+function quantile(a, p) {
+  const v = valid(a).sort((x, y) => x - y);
+  if (!v.length) return null;
+  const i = (v.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i);
+  return v[lo] + (v[hi] - v[lo]) * (i - lo);
 }
-function mean(arr){ const v=arr.filter(x=>x!=null&&!Number.isNaN(x)); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; }
-function std(arr){ const v=arr.filter(x=>x!=null&&!Number.isNaN(x)); if(v.length<2) return 0; const m=mean(v); return Math.sqrt(v.reduce((s,x)=>s+(x-m)*(x-m),0)/v.length); }
-function minv(arr){ const v=arr.filter(x=>x!=null&&!Number.isNaN(x)); return v.length?Math.min(...v):null; }
-function fmt(v){ return v==null||Number.isNaN(v)?'—':v.toFixed(2); }
-const TRACK_KM = 0.720;
-function toKmh(sec){ return sec==null||Number.isNaN(sec)?null:(TRACK_KM/(sec/3600)); }
-function fmtSpeed(v){ return v==null||Number.isNaN(v)?'—':v.toFixed(2)+' km/h'; }
-function fmtTotalTime(sec){ if(sec==null||Number.isNaN(sec)) return '—'; const m=Math.floor(sec/60); const s=sec-m*60; return `${m}:${s.toFixed(2).padStart(5,'0')}`; }
-function q(arr,p){ const v=arr.filter(x=>x!=null&&!Number.isNaN(x)).sort((a,b)=>a-b); if(!v.length) return null; const idx=(v.length-1)*p; const lo=Math.floor(idx), hi=Math.ceil(idx); if(lo===hi) return v[lo]; return v[lo]+(v[hi]-v[lo])*(idx-lo); }
-function heatColor(v, lo, hi){ if(v==null) return '#111827'; const t = hi===lo?0.5:(v-lo)/(hi-lo); const hue = 130-130*t; return `hsl(${hue} 70% 25%)`; }
-
-const DS = Object.fromEntries(Object.entries(RAW).map(([k,v])=>[k,parseCsv(v)]));
-const KARTS = DS.Training.header.slice(1);
-const SESSIONS = ['Training','Qualifying','Race'];
-const ALL_LAP_VALUES = SESSIONS.flatMap(name => DS[name].rows.flatMap(r => KARTS.map(k => r[k]).filter(v => v != null)));
-const EXPLORER_Y_MIN = Math.floor(Math.min(...ALL_LAP_VALUES) - 1);
-const EXPLORER_Y_MAX = Math.ceil(Math.max(...ALL_LAP_VALUES) + 1);
-
-function legend(names){ return `<div class="legend">${names.map(n=>`<span class="item"><span class="sw" style="background:${COLORS[n]||'#fff'}"></span>${n}</span>`).join('')}</div>`; }
-function legendFromSeries(series){ return `<div class="legend">${series.map(s=>`<span class="item"><span class="sw" style="background:${s.color||'#fff'}"></span>${s.label}</span>`).join('')}</div>`; }
-
-function lineChart(labels, series, width=760, height=280){
-  const m={t:20,r:18,b:28,l:42}, iw=width-m.l-m.r, ih=height-m.t-m.b;
-  const vals=series.flatMap(s=>s.data.filter(v=>v!=null));
-  const y0=Math.floor(Math.min(...vals)-1), y1=Math.ceil(Math.max(...vals)+1);
-  const X=i=>labels.length<=1?m.l:m.l+i*iw/(labels.length-1);
-  const Y=v=>m.t+(y1-v)*ih/(y1-y0);
-  let svg=`<svg viewBox="0 0 ${width} ${height}">`;
-  for(let i=0;i<6;i++){
-    const y=m.t+i*ih/5, val=y1-(y1-y0)*i/5;
-    svg += `<line x1="${m.l}" y1="${y}" x2="${width-m.r}" y2="${y}" stroke="#334155"/>`;
-    svg += `<text x="${m.l-6}" y="${y+4}" text-anchor="end" fill="#94a3b8" font-size="10">${val.toFixed(1)}</text>`;
-  }
-  labels.forEach((lab,i)=> svg += `<text x="${X(i)}" y="${height-8}" text-anchor="middle" fill="#94a3b8" font-size="10">${lab}</text>`);
-  series.forEach(s=>{
-    let d='';
-    s.data.forEach((v,i)=>{ if(v==null) return; d += `${(i>0&&s.data[i-1]!=null)?'L':'M'}${X(i)},${Y(v)} `; });
-    svg += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2"/>`;
-  });
-  return svg + `</svg>`;
+function std(a) { // sample standard deviation
+  const v = valid(a); if (v.length < 2) return null;
+  const m = mean(v);
+  return Math.sqrt(v.reduce((s, x) => s + (x - m) ** 2, 0) / (v.length - 1));
 }
 
+const f2 = v => v == null ? '—' : v.toFixed(2);
+const secs = v => v == null ? '—' : `${v.toFixed(2)} s`;
+const kmh = v => v == null ? '—' : `${(CONFIG.trackKm / (v / 3600)).toFixed(1)} km/h`;
+function clock(v) {
+  if (v == null) return '—';
+  const m = Math.floor(v / 60), s = v - m * 60;
+  return `${m}:${s.toFixed(2).padStart(5, '0')}`;
+}
+const signed = (v, d = 2) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(d)}`;
+const name = k => CONFIG.drivers[k] || k;
 
+const lin = (d0, d1, r0, r1) => v => r0 + (v - d0) * (r1 - r0) / (d1 - d0);
+function niceStep(range, count) {
+  const raw = range / Math.max(1, count), mag = 10 ** Math.floor(Math.log10(raw));
+  const n = raw / mag;
+  return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * mag;
+}
+function ticks(lo, hi, count = 5) {
+  const step = niceStep(hi - lo, count), out = [];
+  for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(+v.toFixed(6));
+  return out;
+}
 
-function singleDriverLapBar(labels, series, width=1200, height=320){
-  const vals = series.flatMap(s=>s.values.filter(v=>v!=null));
-  const m={t:20,r:18,b:36,l:42}, iw=width-m.l-m.r, ih=height-m.t-m.b;
-  const y0=EXPLORER_Y_MIN, y1=EXPLORER_Y_MAX;
-  const groups = Math.max(1, labels.length);
-  const gap = iw/groups;
-  const seriesCount = Math.max(1, series.length);
-  const barW = Math.max(10, Math.min(28, (gap-10)/seriesCount));
-  const Y=v=>m.t+(y1-v)*ih/(y1-y0);
-  let svg=`<svg viewBox="0 0 ${width} ${height}">`;
-  for(let i=0;i<6;i++){
-    const y=m.t+i*ih/5, val=y1-(y1-y0)*i/5;
-    svg += `<line x1="${m.l}" y1="${y}" x2="${width-m.r}" y2="${y}" stroke="#334155"/>`;
-    svg += `<text x="${m.l-6}" y="${y+4}" text-anchor="end" fill="#94a3b8" font-size="10">${val.toFixed(1)}</text>`;
-  }
-  labels.forEach((lab,i)=>{
-    const baseX = m.l + i*gap + (gap - (barW*seriesCount))/2;
-    series.forEach((ser, si)=>{
-      const v = ser.values[i];
-      const x = baseX + si*barW;
-      if(v!=null){
-        const y = Y(v), h = m.t+ih-y;
-        svg += `<rect x="${x}" y="${y}" width="${barW-2}" height="${h}" rx="4" fill="${ser.color}"/>`;
-        svg += `<text x="${x+(barW-2)/2}" y="${y-6}" text-anchor="middle" fill="#e5e7eb" font-size="10">${v.toFixed(2)}</text>`;
-      }
+// ─────────────────────────────────────────────────────────────────────────────
+// Data
+// ─────────────────────────────────────────────────────────────────────────────
+function parseCsv(text) {
+  const lines = text.trim().split(/\r?\n/);
+  const karts = lines[0].split(';').slice(1).map(s => s.trim());
+  const times = Object.fromEntries(karts.map(k => [k, []]));
+  const laps = [];
+  for (const line of lines.slice(1)) {
+    const cells = line.split(';');
+    laps.push(Number(cells[0]));
+    karts.forEach((k, i) => {
+      const raw = (cells[i + 1] || '').trim();
+      times[k].push(raw === '' ? null : Number(raw.replace(',', '.')));
     });
-    svg += `<text x="${m.l + i*gap + gap/2}" y="${height-10}" text-anchor="middle" fill="#94a3b8" font-size="10">${lab}</text>`;
-  });
-  return svg + `</svg>`;
-}
-
-function groupedBar(categories, series, width=980, height=320){
-  const m={t:20,r:18,b:36,l:42}, iw=width-m.l-m.r, ih=height-m.t-m.b;
-  const vals=series.flatMap(s=>s.data.filter(v=>v!=null));
-  const y0=Math.floor(Math.min(...vals)-1), y1=Math.ceil(Math.max(...vals)+1);
-  const groupW=iw/categories.length, barW=Math.min(24,(groupW-10)/series.length);
-  const Y=v=>m.t+(y1-v)*ih/(y1-y0);
-  let svg=`<svg viewBox="0 0 ${width} ${height}">`;
-  for(let i=0;i<6;i++){
-    const y=m.t+i*ih/5, val=y1-(y1-y0)*i/5;
-    svg += `<line x1="${m.l}" y1="${y}" x2="${width-m.r}" y2="${y}" stroke="#334155"/>`;
-    svg += `<text x="${m.l-6}" y="${y+4}" text-anchor="end" fill="#94a3b8" font-size="10">${val.toFixed(1)}</text>`;
   }
-  categories.forEach((cat,gi)=>{
-    const gx=m.l+gi*groupW;
-    svg += `<text x="${gx+groupW/2}" y="${height-10}" text-anchor="middle" fill="#94a3b8" font-size="10">${cat}</text>`;
-    series.forEach((s,si)=>{
-      const v=s.data[gi]; if(v==null) return;
-      const x=gx+5+si*barW, y=Y(v), h=m.t+ih-y;
-      svg += `<rect x="${x}" y="${y}" width="${barW-3}" height="${h}" rx="4" fill="${s.color}"/>`;
-    });
-  });
-  return svg + `</svg>`;
+  return { laps, karts, times };
 }
 
-
-
-function horizontalGapBar(rows, width=1200, height=360){
-  const m={t:20,r:80,b:20,l:180}, iw=width-m.l-m.r, ih=height-m.t-m.b;
-  const vals=rows.map(r=>r.best).filter(v=>v!=null);
-  const min=60, max=75;
-  const barH=Math.max(16, Math.min(32, ih/Math.max(1, rows.length)-8));
-  const gap=ih/Math.max(1, rows.length);
-  const X=v=>m.l + (max===min?0:(v-min)*iw/(max-min));
-  let svg=`<svg viewBox="0 0 ${width} ${height}">`;
-  for(let i=0;i<6;i++){
-    const val=min + (max-min)*i/5;
-    const x=X(val);
-    svg += `<line x1="${x}" y1="${m.t}" x2="${x}" y2="${height-m.b}" stroke="#334155"/>`;
-    svg += `<text x="${x}" y="${height-4}" text-anchor="middle" fill="#94a3b8" font-size="10">${val.toFixed(2)}</text>`;
-  }
-  rows.forEach((r,i)=>{
-    const y=m.t + i*gap + 4;
-    const x0=m.l;
-    const x1=X(r.best);
-    svg += `<text x="${m.l-8}" y="${y+barH/2+4}" text-anchor="end" fill="#e5e7eb" font-size="12">${r.label}</text>`;
-    svg += `<rect x="${x0}" y="${y}" width="${Math.max(2,x1-x0)}" height="${barH}" rx="5" fill="#34d399"/>`;
-    svg += `<text x="${x1+8}" y="${y+barH/2+4}" fill="#e5e7eb" font-size="11">${r.best.toFixed(2)} s${i===0?'':'  (+' + (r.best-rows[0].best).toFixed(2) + ')'}</text>`;
-  });
-  return svg + `</svg>`;
+function kartStats(times, { skipFirstLap = false } = {}) {
+  const all = times.map((t, i) => ({ lap: i + 1, t })).filter(x => x.t != null);
+  const running = skipFirstLap ? all.filter(x => x.lap > 1) : all;
+  const best = all.reduce((b, x) => (!b || x.t < b.t ? x : b), null);
+  const slowest = all.reduce((b, x) => (!b || x.t > b.t ? x : b), null);
+  const v = running.map(x => x.t);
+  return {
+    count: all.length,
+    total: sum(all.map(x => x.t)),
+    best: best?.t ?? null, bestLap: best?.lap ?? null,
+    slowest: slowest?.t ?? null, slowestLap: slowest?.lap ?? null,
+    median: quantile(all.map(x => x.t), 0.5),
+    // consistency figures use the running laps only (race: lap 1 is a standing start)
+    runValues: v, runMedian: quantile(v, 0.5), q1: quantile(v, 0.25), q3: quantile(v, 0.75), std: std(v),
+  };
 }
 
-function boxPlot(categories, seriesByCategory, width=980, height=300){
-  const m={t:20,r:18,b:36,l:42}, iw=width-m.l-m.r, ih=height-m.t-m.b;
-  const vals=seriesByCategory.flatMap(x=>x.values.filter(v=>v!=null));
-  const y0=Math.floor(Math.min(...vals)-1), y1=Math.ceil(Math.max(...vals)+1);
-  const groupW=iw/categories.length;
-  const Y=v=>m.t+(y1-v)*ih/(y1-y0);
-  let svg=`<svg viewBox="0 0 ${width} ${height}">`;
-  for(let i=0;i<6;i++){
-    const y=m.t+i*ih/5, val=y1-(y1-y0)*i/5;
-    svg += `<line x1="${m.l}" y1="${y}" x2="${width-m.r}" y2="${y}" stroke="#334155"/>`;
-    svg += `<text x="${m.l-6}" y="${y+4}" text-anchor="end" fill="#94a3b8" font-size="10">${val.toFixed(1)}</text>`;
-  }
-  categories.forEach((cat,i)=>{
-    const cx=m.l+i*groupW+groupW/2;
-    svg += `<text x="${cx}" y="${height-10}" text-anchor="middle" fill="#94a3b8" font-size="10">${cat}</text>`;
-    const vals=seriesByCategory[i].values.filter(v=>v!=null).sort((a,b)=>a-b);
-    if(!vals.length) return;
-    const q1=q(vals,0.25), med=q(vals,0.5), q3=q(vals,0.75), lo=Math.min(...vals), hi=Math.max(...vals);
-    svg += `<line x1="${cx}" y1="${Y(lo)}" x2="${cx}" y2="${Y(hi)}" stroke="${seriesByCategory[i].color}" stroke-width="2"/>`;
-    svg += `<rect x="${cx-18}" y="${Y(q3)}" width="36" height="${Math.max(2,Y(q1)-Y(q3))}" fill="${seriesByCategory[i].color}" opacity="0.45" stroke="${seriesByCategory[i].color}"/>`;
-    svg += `<line x1="${cx-18}" y1="${Y(med)}" x2="${cx+18}" y2="${Y(med)}" stroke="#fff" stroke-width="2"/>`;
-    svg += `<line x1="${cx-10}" y1="${Y(lo)}" x2="${cx+10}" y2="${Y(lo)}" stroke="${seriesByCategory[i].color}" stroke-width="2"/>`;
-    svg += `<line x1="${cx-10}" y1="${Y(hi)}" x2="${cx+10}" y2="${Y(hi)}" stroke="${seriesByCategory[i].color}" stroke-width="2"/>`;
-  });
-  return svg + `</svg>`;
-}
+let D; // computed data model
 
-const app = document.getElementById('app');
-
-const overall = Object.fromEntries(SESSIONS.map(name=>{
-  const rows=DS[name].rows;
-  const vals=rows.flatMap(r=>KARTS.map(k=>r[k]).filter(v=>v!=null));
-  return [name,{mean:mean(vals),best:minv(vals),std:std(vals)}];
-}));
-const fastest = SESSIONS.flatMap(name=>KARTS.map(k=>({name,k,v:minv(DS[name].rows.map(r=>r[k]))}))).filter(x=>x.v!=null).sort((a,b)=>a.v-b.v)[0];
-
-app.insertAdjacentHTML('beforeend', `
-  <div class="card wide"><div class="stats">
-    <div class="stat"><div class="muted small">Fastest lap of the day</div><div class="big">${fmt(fastest.v)}</div><div>${fmtSpeed(toKmh(fastest.v))}</div><div>${kartLabel(fastest.k)} · ${fastest.name}</div></div>
-    ${SESSIONS.map(name=>`<div class="stat"><div class="muted small">${name} (avg)</div><div class="big">${fmt(overall[name].mean)}</div><div>${fmtSpeed(toKmh(overall[name].mean))}</div><div>best ${fmt(overall[name].best)} · std ${fmt(overall[name].std)}</div></div>`).join('')}
-  </div></div>
-`);
-
-// Combined performance bar chart
-const bestSeries = SESSIONS.map(name=>({color:COLORS[name], data:KARTS.map(k=>minv(DS[name].rows.map(r=>r[k])))}));
-const bestSpeedSeries = SESSIONS.map(name=>({color:COLORS[name], data:KARTS.map(k=>toKmh(minv(DS[name].rows.map(r=>r[k]))))}));
-const avgSeries = SESSIONS.map(name=>({color:COLORS[name], data:KARTS.map(k=>mean(DS[name].rows.map(r=>r[k])))}));
-const avgSpeedSeries = SESSIONS.map(name=>({color:COLORS[name], data:KARTS.map(k=>toKmh(mean(DS[name].rows.map(r=>r[k]))))}));
-const consistencySeries = SESSIONS.map(name=>({color:COLORS[name], data:KARTS.map(k=>std(DS[name].rows.map(r=>r[k])))}));
-app.insertAdjacentHTML('beforeend', `<div class="card wide"><h2>Performance by kart</h2><div class="toolbar"><label><input type="radio" name="perf-metric" value="best-time" checked> Best lap</label><label><input type="radio" name="perf-metric" value="best-speed"> Best speed</label><label><input type="radio" name="perf-metric" value="avg-time"> Average lap</label><label><input type="radio" name="perf-metric" value="avg-speed"> Average speed</label><label><input type="radio" name="perf-metric" value="consistency"> Consistency</label></div><div id="perf-best-time">${groupedBar(KARTS.map(k=>kartLabel(k,true)),bestSeries)}</div><div id="perf-best-speed" style="display:none"><p class="muted small">Converted from best lap on a 720 m track.</p>${groupedBar(KARTS.map(k=>kartLabel(k,true)),bestSpeedSeries)}</div><div id="perf-avg-time" style="display:none"><p class="muted small">Better measure of true pace than one hero lap.</p>${groupedBar(KARTS.map(k=>kartLabel(k,true)),avgSeries)}</div><div id="perf-avg-speed" style="display:none"><p class="muted small">Average lap speed in km/h on a 720 m track.</p>${groupedBar(KARTS.map(k=>kartLabel(k,true)),avgSpeedSeries)}</div><div id="perf-consistency" style="display:none"><p class="muted small">Lower spread = steadier laps.</p>${groupedBar(KARTS.map(k=>kartLabel(k,true)),consistencySeries)}</div>${legend(SESSIONS)}</div>`);
-setTimeout(()=>{ document.querySelectorAll('input[name="perf-metric"]').forEach(el=>el.addEventListener('change', e=>{ ['best-time','best-speed','avg-time','avg-speed','consistency'].forEach(id=>{ const el=document.getElementById('perf-'+id); if(el) el.style.display = (e.target.value===id)?'block':'none'; }); })); },0);
-
-// Boxplots grouped in one bottom row
-function boxplotRow(){
-  return `<div class="card wide"><h2>Session boxplots</h2><p class="muted small">All three sessions, side by side. Race excludes lap 1.</p><div class="grid">${SESSIONS.map(name=>{ const cats = KARTS.map(k=>kartLabel(k,true)); const sourceRows = name==='Race' ? DS[name].rows.filter(r=>r.Lap !== 1) : DS[name].rows; const timeData = KARTS.map(k=>({color:COLORS[name], values:sourceRows.map(r=>r[k]).filter(v=>v!=null)})); const speedData = KARTS.map(k=>({color:COLORS[name], values:sourceRows.map(r=>toKmh(r[k])).filter(v=>v!=null)})); const id = `box-${name}`; return `<div class="card"><h3>${name}</h3><div class="toolbar"><label><input type="radio" name="${id}" value="time" checked> Lap time</label><label><input type="radio" name="${id}" value="speed"> Speed</label></div><div id="${id}-time">${boxPlot(cats,timeData,760,300)}</div><div id="${id}-speed" style="display:none">${boxPlot(cats,speedData,760,300)}</div></div>`; }).join('')}</div></div>`;
-}
-
-// Ranking boards + Top-3 summary tables per session
-function rankRows(name, mode, limit=null){
-  const rows = KARTS.map(k=>({kart:k, label:kartLabel(k), best:minv(DS[name].rows.map(r=>r[k])), avg:mean(DS[name].rows.map(r=>r[k])), consistency:std(DS[name].rows.map(r=>r[k]))})).filter(r=>r.best!=null || r.avg!=null);
-  const key = mode==='best' ? 'best' : mode==='avg' ? 'avg' : 'consistency';
-  const sorted = rows.sort((a,b)=>(a[key]??999)-(b[key]??999));
-  return limit ? sorted.slice(0,limit) : sorted;
-}
-function rankingTable(name, mode){
-  const rows = rankRows(name, mode, null);
-  const key = mode==='best' ? 'best' : mode==='avg' ? 'avg' : 'consistency';
-  const leader = rows.length ? rows[0][key] : null;
-  const valueLabel = mode==='best' ? 'Best lap' : mode==='avg' ? 'Average' : 'Std dev';
-  return `<div class="card"><h3>${name}</h3><table><thead><tr><th>#</th><th>Driver</th><th>${valueLabel}</th><th>Delta to P1</th></tr></thead><tbody>${rows.map((r,i)=>{ const deltaLeader = leader!=null && r[key]!=null ? (i===0 ? '—' : '+' + fmt(r[key]-leader)) : '—'; return `<tr><td>${i+1}</td><td>${r.label}</td><td>${fmt(r[key])}</td><td>${deltaLeader}</td></tr>`; }).join('')}</tbody></table></div>`;
-}
-app.insertAdjacentHTML('beforeend', `<div class="card wide"><h2>Best lap ranking</h2><p class="muted small">Sorted by lap time with deltas to the session leader.</p><div class="grid">${SESSIONS.map(name=>rankingTable(name,'best')).join('')}</div></div>`);
-
-const qualifyingRows = rankRows('Qualifying','best',null);
-app.insertAdjacentHTML('beforeend', `<div class="card wide"><h2>Qualifying gaps — horizontal view</h2><p class="muted small">Same best-lap ranking, but easier to read the gaps at a glance.</p>${horizontalGapBar(qualifyingRows)}</div>`);
-
-
-// Race classification by total time
-function sum(arr){ const v=arr.filter(x=>x!=null&&!Number.isNaN(x)); return v.length?v.reduce((a,b)=>a+b,0):null; }
-function raceClassificationTable(){
-  let raceRows = KARTS.map(k=>{
-    const laps = DS.Race.rows.map(r=>r[k]).filter(v=>v!=null);
-    return {
-      kart:k,
-      label:kartLabel(k),
-      laps:laps.length,
-      total:sum(laps),
-      avg:mean(laps),
-      best:minv(laps)
+function buildModel(raw) {
+  const sessions = {};
+  for (const { id } of CONFIG.sessions) {
+    const parsed = raw[id];
+    sessions[id] = {
+      ...parsed,
+      stats: Object.fromEntries(parsed.karts.map(k => [k, kartStats(parsed.times[k], { skipFirstLap: id === 'Race' })])),
     };
-  }).filter(r=>r.total!=null);
-  const maxLaps = raceRows.length ? Math.max(...raceRows.map(r=>r.laps)) : null;
-  raceRows = raceRows.sort((a,b)=>{
-    const aMismatch = maxLaps!=null && a.laps<maxLaps ? 1 : 0;
-    const bMismatch = maxLaps!=null && b.laps<maxLaps ? 1 : 0;
-    if (aMismatch !== bMismatch) return aMismatch - bMismatch;
-    return a.total - b.total;
-  });
-  const winner = raceRows.find(r => maxLaps==null || r.laps===maxLaps) || raceRows[0] || null;
-  const winnerTotal = winner ? winner.total : null;
-  return `<div class="card wide"><h2>Race classification by total time</h2><p class="muted small">Adds up all recorded race laps per driver. Drivers with missing laps are moved to the bottom.</p><table><thead><tr><th>#</th><th>Driver</th><th>Laps</th><th>Total time</th><th>Gap to winner</th><th>Average lap</th><th>Best lap</th></tr></thead><tbody>${raceRows.map((r,i)=>`<tr><td>${i+1}</td><td>${r.label}</td><td>${r.laps}</td><td><b>${fmtTotalTime(r.total)}</b>${maxLaps!=null && r.laps<maxLaps ? ` <span class="muted small">(+${maxLaps-r.laps} lap${maxLaps-r.laps===1?'':'s'})</span>` : ''}</td><td>${(maxLaps!=null && r.laps<maxLaps) ? '—' : (winnerTotal!=null ? (r.total===winnerTotal ? '—' : '+' + fmt(r.total-winnerTotal) + ' s') : '—')}</td><td>${fmt(r.avg)}</td><td>${fmt(r.best)}</td></tr>`).join('')}</tbody></table></div>`;
-}
-app.insertAdjacentHTML('beforeend', raceClassificationTable());
-
-
-// Race lap-by-lap analysis
-function raceLapByLapTable(){
-  const rows = DS.Race.rows.filter(r=>r.Lap!=null);
-  const bestByKart = Object.fromEntries(KARTS.map(k=>[k, minv(rows.map(r=>r[k]))]));
-  return `<div class="card wide"><h2>Race lap-by-lap analysis</h2><p class="muted small">Lap-time ranking, not actual race position. Each driver’s fastest race lap is highlighted.</p><div style="overflow:auto"><table><thead><tr><th>Lap</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>P5</th><th>P6</th><th>P7</th><th>P8</th><th>P9</th><th>P10</th></tr></thead><tbody>${rows.map(r=>{ const ranked = KARTS.map(k=>({kart:k,label:kartLabel(k,true),time:r[k]})).filter(x=>x.time!=null).sort((a,b)=>a.time-b.time); return `<tr><td><b>${r.Lap}</b>${r.Lap===14 ? ' <span title="Yellow flag">🟨</span>' : ''}</td>${ranked.map(x=>`<td style="${x.time===bestByKart[x.kart] ? 'background:rgba(52,211,153,.18); box-shadow: inset 0 0 0 2px rgba(52,211,153,.55);' : ''}"><div>${x.label}</div><div><b>${fmt(x.time)}s</b></div></td>`).join('')}${Array.from({length:Math.max(0,10-ranked.length)}).map(()=>'<td>—</td>').join('')}</tr>`; }).join('')}</tbody></table></div></div>`;
-}
-app.insertAdjacentHTML('beforeend', raceLapByLapTable());
-
-
-app.insertAdjacentHTML('beforeend', boxplotRow());
-document.querySelectorAll('input[name^="box-"]').forEach(el=>el.addEventListener('change', e=>{ const id = e.target.name; const t = document.getElementById(`${id}-time`); const sp = document.getElementById(`${id}-speed`); if(t&&sp){ t.style.display = e.target.value==='time'?'block':'none'; sp.style.display = e.target.value==='speed'?'block':'none'; }}));
-
-// Session/driver lap-time explorer
-function driverExplorer(){
-  const sessionOptions = SESSIONS.map(s=>`<option value="${s}">${s}</option>`).join('');
-  const driverOptions = KARTS.map(k=>`<option value="${k}">${kartLabel(k)}</option>`).join('');
-  return `<div class="card wide"><h2>Driver lap-time explorer</h2><div class="toolbar"><label>Session <select id="explorer-session">${sessionOptions}</select></label><label>Driver 1 <select id="explorer-driver">${driverOptions}</select></label><label>Driver 2 <select id="explorer-driver-2"><option value="">None</option>${driverOptions}</select></label></div><div id="explorer-meta" class="muted small"></div><div id="explorer-chart"></div></div>`;
-}
-app.insertAdjacentHTML('beforeend', driverExplorer());
-function renderExplorer(){
-  const session = document.getElementById('explorer-session').value;
-  const driver = document.getElementById('explorer-driver').value;
-  const driver2 = document.getElementById('explorer-driver-2').value;
-  const rows = DS[session].rows;
-  const labels = rows.map(r=>`L${r.Lap}`);
-  const values1 = rows.map(r=>r[driver]);
-  const series = [{label:kartLabel(driver,true), values:values1, color:'#60a5fa'}];
-  let meta = `${kartLabel(driver)} · best ${fmt(minv(values1))} · avg ${fmt(mean(values1))}`;
-  if(driver2 && driver2 !== driver){
-    const values2 = rows.map(r=>r[driver2]);
-    series.push({label:kartLabel(driver2,true), values:values2, color:'#f59e0b'});
-    meta += ` &nbsp; | &nbsp; ${kartLabel(driver2)} · best ${fmt(minv(values2))} · avg ${fmt(mean(values2))}`;
   }
-  document.getElementById('explorer-meta').innerHTML = `${session} · ${meta} · fixed y-axis`;
-  document.getElementById('explorer-chart').innerHTML = singleDriverLapBar(labels, series) + legendFromSeries(series);
-}
-setTimeout(()=>{
-  document.getElementById('explorer-session').addEventListener('change', renderExplorer);
-  document.getElementById('explorer-driver').addEventListener('change', renderExplorer);
-  document.getElementById('explorer-driver-2').addEventListener('change', renderExplorer);
-  renderExplorer();
-},0);
+  const karts = sessions.Race.karts;
 
-// ── Race Battle: Alex vs Stefan ──────────────────────────────────────────────
-(function(){
-  const stefan = [81.43,66.64,65.41,66.82,65.94,67.10,65.94,65.35,65.09,65.16,65.21,68.63,65.72,69.25,65.49,66.49,64.31];
-  const alex   = [82.05,65.45,65.42,68.38,66.67,66.31,65.60,65.49,66.06,65.20,65.73,67.31,65.37,69.14,65.89,65.96,65.33];
-  const gridOffset = 1141.36 - 1139.98; // 1.38s — Alex started 1.38s ahead on the grid
-
-  // gap[i] = (stefanCumulative + gridOffset) - alexCumulative
-  // positive = Alex ahead on track, negative = Stefan ahead
-  let cs = 0, ca = 0;
-  const gaps = stefan.map((s, i) => {
-    cs += s; ca += alex[i];
-    return parseFloat(((cs + gridOffset) - ca).toFixed(3));
+  // Race classification: most laps first, then lowest total time.
+  const R = sessions.Race;
+  const maxLaps = Math.max(...karts.map(k => R.stats[k].count));
+  const classification = karts
+    .map(k => ({ k, laps: R.stats[k].count, total: R.stats[k].total }))
+    .sort((a, b) => b.laps - a.laps || a.total - b.total);
+  const winner = classification[0];
+  classification.forEach((r, i) => {
+    r.pos = i + 1;
+    r.lapsDown = maxLaps - r.laps;
+    r.gap = r.lapsDown ? null : r.total - winner.total;
   });
 
-  const annotations = [
-    { lap: 5,  text: 'Stefan takes lead' },
-    { lap: 6,  text: 'Alex fights back' },
-    { lap: 9,  text: 'Stefan surges' },
-    { lap: 12, text: 'Alex recovers' },
-    { lap: 14, text: '🟨 Yellow flag' },
-    { lap: 17, text: 'Dead heat finish' },
-  ];
+  // Best-lap rank within each session
+  const rank = {};
+  for (const { id } of CONFIG.sessions) {
+    const order = karts.filter(k => sessions[id].stats[k].best != null)
+      .sort((a, b) => sessions[id].stats[a].best - sessions[id].stats[b].best);
+    rank[id] = Object.fromEntries(order.map((k, i) => [k, i + 1]));
+  }
 
-  function battleChart(gaps, width=900, height=320){
-    const m={t:30,r:24,b:36,l:52}, iw=width-m.l-m.r, ih=height-m.t-m.b;
-    const laps = gaps.length;
-    const rawMin = Math.min(...gaps), rawMax = Math.max(...gaps);
-    const pad = 0.4;
-    const y0 = rawMin - pad, y1 = rawMax + pad;
-    const X = i => m.l + i * iw / (laps - 1);
-    const Y = v => m.t + (y1 - v) * ih / (y1 - y0);
-    const zeroY = Y(0);
+  // Lap-time range across the day (for the shared lap-chart axis)
+  const allTimes = Object.values(sessions).flatMap(s => karts.flatMap(k => valid(s.times[k])));
+  return { sessions, karts, classification, winner, maxLaps, rank, lapAxisMin: Math.floor(Math.min(...allTimes)) };
+}
 
-    let svg = `<svg viewBox="0 0 ${width} ${height}">`;
+function headToHead(a, b) {
+  const ta = D.sessions.Race.times[a], tb = D.sessions.Race.times[b];
+  const out = [];
+  let ca = 0, cb = 0;
+  for (let i = 0; i < ta.length; i++) {
+    if (ta[i] == null || tb[i] == null) break;
+    ca += ta[i]; cb += tb[i];
+    out.push({ lap: i + 1, a: ta[i], b: tb[i], gap: cb - ca }); // gap > 0: driver a is ahead
+  }
+  return out;
+}
 
-    // grid lines
-    const ticks = [-2,-1.5,-1,-0.5,0,0.5,1,1.5,2].filter(v => v >= y0 - 0.1 && v <= y1 + 0.1);
-    ticks.forEach(v => {
-      const y = Y(v);
-      svg += `<line x1="${m.l}" y1="${y}" x2="${width-m.r}" y2="${y}" stroke="${v===0?'#64748b':'#1e293b'}" stroke-width="${v===0?1.5:1}"/>`;
-      svg += `<text x="${m.l-6}" y="${y+4}" text-anchor="end" fill="#94a3b8" font-size="10">${v>0?'+':''}${v.toFixed(1)}</text>`;
+// ─────────────────────────────────────────────────────────────────────────────
+// State
+// ─────────────────────────────────────────────────────────────────────────────
+const state = {
+  hl: CONFIG.defaultHighlight,
+  cmp: CONFIG.defaultCompare,
+  pace: 'best',
+  view: {},                          // chart id -> 'chart' | 'table'
+  sort: { key: 'pos', dir: 1 },
+};
+const role = k => (k === state.hl ? 'hl' : k === state.cmp ? 'cmp' : 'ctx');
+const drawOrder = karts => [...karts].sort((a, b) => ({ ctx: 0, cmp: 1, hl: 2 }[role(a)] - { ctx: 0, cmp: 1, hl: 2 }[role(b)]));
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Tooltip
+// ─────────────────────────────────────────────────────────────────────────────
+const tip = $('#tip');
+function showTip(at, title, rows) {
+  tip.replaceChildren();
+  if (title) tip.append(el('div', { class: 'tip-title' }, title));
+  for (const r of rows) {
+    const row = el('div', { class: 'tip-row' + (r.em ? ' em' : '') });
+    row.append(el('span', { class: `key ${r.cls || 'none'}` }), el('span', { class: 'tip-val' }, r.value), el('span', { class: 'tip-lbl' }, r.label || ''));
+    tip.append(row);
+  }
+  tip.hidden = false;
+  const pad = 14, w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = at.x + pad, y = at.y + pad;
+  if (x + w > innerWidth - 8) x = at.x - pad - w;
+  if (y + h > innerHeight - 8) y = Math.max(8, at.y - pad - h);
+  tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+}
+const hideTip = () => { tip.hidden = true; };
+const centerOf = node => { const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+
+// Per-mark hover/focus: the hit area is larger than the painted mark.
+function bindMark(hit, marks, content) {
+  hit.setAttribute('tabindex', '0');
+  const on = at => { marks.forEach(m => m.classList.add('lift')); const c = content(); showTip(at, c.title, c.rows); };
+  const off = () => { marks.forEach(m => m.classList.remove('lift')); hideTip(); };
+  hit.addEventListener('pointermove', e => on({ x: e.clientX, y: e.clientY }));
+  hit.addEventListener('pointerleave', off);
+  hit.addEventListener('focus', () => on(centerOf(hit)));
+  hit.addEventListener('blur', off);
+}
+
+// Crosshair for line charts: snaps to the nearest x position, one readout for every series.
+function bindCrosshair(svg, { xs, top, bottom, left, right, content }) {
+  const layer = sv('g');
+  const hair = sv('line', { class: 'crosshair', y1: top, y2: bottom, visibility: 'hidden' });
+  const dots = sv('g', { 'pointer-events': 'none' });
+  const hit = sv('rect', { class: 'hit', x: left, y: top, width: right - left, height: bottom - top, tabindex: '0' });
+  layer.append(hair, dots, hit);
+  svg.append(layer);
+  let idx = null;
+  const show = (i, at) => {
+    idx = i;
+    hair.setAttribute('x1', xs[i]); hair.setAttribute('x2', xs[i]); hair.setAttribute('visibility', 'visible');
+    const c = content(i);
+    dots.replaceChildren(...(c.dots || []).map(d => sv('circle', { cx: xs[i], cy: d.y, r: 4, class: `f-${d.cls} ring` })));
+    showTip(at, c.title, c.rows);
+  };
+  const nearest = clientX => {
+    const r = svg.getBoundingClientRect();
+    const x = (clientX - r.left) * (svg.viewBox.baseVal.width / r.width);
+    let best = 0;
+    xs.forEach((v, i) => { if (Math.abs(v - x) < Math.abs(xs[best] - x)) best = i; });
+    return best;
+  };
+  const hide = () => { idx = null; hair.setAttribute('visibility', 'hidden'); dots.replaceChildren(); hideTip(); };
+  hit.addEventListener('pointermove', e => show(nearest(e.clientX), { x: e.clientX, y: e.clientY }));
+  hit.addEventListener('pointerleave', hide);
+  hit.addEventListener('blur', hide);
+  const keyAt = i => { const r = svg.getBoundingClientRect(); return { x: r.left + xs[i] * r.width / svg.viewBox.baseVal.width, y: r.top + top * r.height / svg.viewBox.baseVal.height }; };
+  hit.addEventListener('focus', () => show(idx ?? xs.length - 1, keyAt(idx ?? xs.length - 1)));
+  hit.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const i = Math.max(0, Math.min(xs.length - 1, (idx ?? 0) + (e.key === 'ArrowRight' ? 1 : -1)));
+    show(i, keyAt(i));
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Shared chart pieces
+// ─────────────────────────────────────────────────────────────────────────────
+function svgRoot(width, height, label) {
+  return sv('svg', { viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', 'aria-label': label });
+}
+function yGrid(svg, tvals, y, left, right, fmt) {
+  for (const t of tvals) {
+    svg.append(sv('line', { class: 'gridline', x1: left, x2: right, y1: Math.round(y(t)) + 0.5, y2: Math.round(y(t)) + 0.5 }));
+    svg.append(sv('text', { class: 'tick', x: left - 8, y: y(t) + 4, 'text-anchor': 'end' }, fmt(t)));
+  }
+}
+function linePath(points) { // points: [{x, y} | null]
+  let d = '', pen = false;
+  for (const p of points) {
+    if (!p) { pen = false; continue; }
+    d += `${pen ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+    pen = true;
+  }
+  return d;
+}
+function hBarPath(x0, y, x1, h, r = 4) { // square at the baseline, rounded at the data end
+  const w = x1 - x0; if (w <= 0.5) return '';
+  r = Math.min(r, w, h / 2);
+  return `M${x0},${y}H${x1 - r}A${r},${r} 0 0 1 ${x1},${y + r}V${y + h - r}A${r},${r} 0 0 1 ${x1 - r},${y + h}H${x0}Z`;
+}
+// Right-edge labels for the highlighted lines; pushed apart with leader lines if they collide.
+function endLabels(svg, items, x) {
+  items.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < items.length; i++) {
+    if (items[i].y - items[i - 1].y < 15) {
+      const mid = (items[i].y + items[i - 1].y) / 2;
+      items[i - 1].ly = mid - 8; items[i].ly = mid + 8;
+    }
+  }
+  for (const it of items) {
+    const ly = it.ly ?? it.y;
+    if (ly !== it.y) svg.append(sv('line', { class: 'leader', x1: it.x0 + 6, y1: it.y, x2: x - 4, y2: ly }));
+    const t = sv('text', { class: 'lbl strong', x, y: ly + 4 }, it.text);
+    if (it.sub) t.append(sv('tspan', { class: 'lbl2', dx: 6 }, it.sub));
+    svg.append(t);
+  }
+}
+function flagMarkers(svg, sessionId, x, top, bottom) {
+  for (const lap of CONFIG.yellowFlags[sessionId] || []) {
+    svg.append(sv('line', { class: 'axisline', x1: Math.round(x(lap)) + 0.5, x2: Math.round(x(lap)) + 0.5, y1: top, y2: bottom }));
+    svg.append(sv('text', { class: 'tick', x: x(lap) + 4, y: top + 10 }, 'Yellow flag'));
+  }
+}
+
+const emphasisLegend = (shape = 'line') => {
+  const items = [{ cls: 'hl', label: name(state.hl) }];
+  if (state.cmp) items.push({ cls: 'cmp', label: name(state.cmp) });
+  items.push({ cls: 'ctx', label: 'Other drivers' });
+  return items.map(i => ({ ...i, shape }));
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Charts
+// ─────────────────────────────────────────────────────────────────────────────
+const CHARTS = {};
+
+// 1 ─ Race result: ranked bars, gap to the winner
+CHARTS['race-result'] = {
+  section: 'Race',
+  title: () => 'Race result',
+  sub: () => `Gap to the winner after ${D.maxLaps} laps, by total race time`,
+  legend: () => emphasisLegend('rect'),
+  render(width) {
+    const rows = D.classification;
+    const rowH = 30, barH = 16, m = { t: 4, r: 72, b: 28, l: 112 };
+    const H = m.t + rows.length * rowH + m.b;
+    const maxGap = Math.max(...rows.map(r => r.gap ?? 0));
+    const xMax = ticks(0, maxGap, 4).at(-1) < maxGap ? maxGap : ticks(0, maxGap, 4).at(-1);
+    const x = lin(0, xMax, m.l, width - m.r);
+    const svg = svgRoot(width, H, `Race result. Winner ${name(D.winner.k)}.`);
+    for (const t of ticks(0, xMax, 4)) {
+      svg.append(sv('line', { class: t === 0 ? 'axisline' : 'gridline', x1: Math.round(x(t)) + 0.5, x2: Math.round(x(t)) + 0.5, y1: m.t, y2: H - m.b }));
+      svg.append(sv('text', { class: 'tick', x: x(t), y: H - m.b + 18, 'text-anchor': 'middle' }, t === 0 ? '0' : `+${t} s`));
+    }
+    rows.forEach((r, i) => {
+      const y0 = m.t + i * rowH, y = y0 + (rowH - barH) / 2, cls = role(r.k);
+      if (cls !== 'ctx') svg.append(sv('rect', { class: 'row-wash', x: 0, y: y0 + 1, width, height: rowH - 2, rx: 6 }));
+      svg.append(sv('text', { class: 'lbl2', x: 8, y: y + barH / 2 + 4 }, String(r.pos)));
+      svg.append(sv('text', { class: 'lbl' + (cls !== 'ctx' ? ' strong' : ''), x: m.l - 10, y: y + barH / 2 + 4, 'text-anchor': 'end' }, name(r.k)));
+      const marks = [];
+      let labelX = x(0) + 8, label;
+      if (r.lapsDown) label = `${r.lapsDown} lap${r.lapsDown > 1 ? 's' : ''} down`;
+      else if (r.gap === 0) label = `Winner · ${clock(r.total)}`;
+      else {
+        const bar = sv('path', { class: `mark f-${cls}`, d: hBarPath(x(0), y, x(r.gap), barH) });
+        svg.append(bar); marks.push(bar);
+        labelX = x(r.gap) + 6; label = `+${r.gap.toFixed(2)} s`;
+      }
+      svg.append(sv('text', { class: 'lbl2', x: labelX, y: y + barH / 2 + 4 }, label));
+      const hit = sv('rect', { class: 'hit', x: 0, y: y0, width, height: rowH });
+      svg.append(hit);
+      const s = D.sessions.Race.stats[r.k];
+      bindMark(hit, marks, () => ({
+        title: `P${r.pos} · ${name(r.k)} (${r.k})`,
+        rows: [
+          { value: clock(r.total), label: 'total race time' },
+          { value: r.lapsDown ? `${r.lapsDown} lap down` : r.gap === 0 ? 'winner' : `+${r.gap.toFixed(2)} s`, label: 'gap to winner' },
+          { value: secs(s.best), label: `best lap (lap ${s.bestLap}) · ${kmh(s.best)}` },
+        ],
+      }));
     });
+    return svg;
+  },
+  table: () => ({
+    cols: [
+      { label: 'Pos', num: true, get: r => r.pos },
+      { label: 'Driver', get: r => `${name(r.k)} (${r.k})` },
+      { label: 'Laps', num: true, get: r => r.laps },
+      { label: 'Total time', num: true, get: r => clock(r.total) },
+      { label: 'Gap', num: true, get: r => r.lapsDown ? `${r.lapsDown} lap down` : r.gap === 0 ? '—' : `+${r.gap.toFixed(2)} s` },
+    ],
+    rows: D.classification, key: r => r.k,
+  }),
+};
 
-    // x-axis labels
-    gaps.forEach((_, i) => {
-      svg += `<text x="${X(i)}" y="${height-8}" text-anchor="middle" fill="#94a3b8" font-size="10">L${i+1}</text>`;
-    });
+// 2 ─ Head-to-head gap through the race
+CHARTS['battle'] = {
+  section: 'Race',
+  title: () => state.cmp ? `${name(state.hl)} vs ${name(state.cmp)}` : 'Head to head',
+  sub: () => 'Gap in total race time after each lap',
+  legend: () => state.cmp ? [
+    { cls: 'hl', label: `${name(state.hl)} ahead`, shape: 'rect' },
+    { cls: 'cmp', label: `${name(state.cmp)} ahead`, shape: 'rect' },
+  ] : [],
+  note: () => state.cmp ? 'Sums each driver’s lap times. Assumes both drivers’ lap 1 is timed from the same start signal, so grid position adds no offset.' : '',
+  render(width) {
+    if (!state.cmp) return el('p', { class: 'empty' }, 'Pick a driver under “Compare with” to see the gap lap by lap.');
+    const pts = headToHead(state.hl, state.cmp);
+    const H = 300, m = { t: 20, r: 112, b: 30, l: 52 };
+    const maxAbs = Math.max(0.5, ...pts.map(p => Math.abs(p.gap)));
+    const tv = ticks(-maxAbs, maxAbs, 6);
+    const lim = Math.max(Math.abs(tv[0]), Math.abs(tv.at(-1)), maxAbs);
+    const x = lin(1, pts.length, m.l, width - m.r), y = lin(-lim, lim, H - m.b, m.t);
+    const svg = svgRoot(width, H, `Gap between ${name(state.hl)} and ${name(state.cmp)} per lap.`);
+    yGrid(svg, tv.filter(t => t !== 0), y, m.l, width - m.r, t => `${signed(t, 1)} s`);
+    svg.append(sv('line', { class: 'axisline', x1: m.l, x2: width - m.r, y1: Math.round(y(0)) + 0.5, y2: Math.round(y(0)) + 0.5 }));
+    svg.append(sv('text', { class: 'tick', x: m.l - 8, y: y(0) + 4, 'text-anchor': 'end' }, '0'));
+    const xStep = width < 560 ? 2 : 1;
+    pts.forEach(p => { if ((p.lap - 1) % xStep === 0 || p.lap === pts.length) svg.append(sv('text', { class: 'tick', x: x(p.lap), y: H - m.b + 18, 'text-anchor': 'middle' }, String(p.lap))); });
+    svg.append(sv('text', { class: 'tick', x: m.l - 8, y: H - m.b + 18, 'text-anchor': 'end' }, 'Lap'));
+    flagMarkers(svg, 'Race', x, m.t, H - m.b);
 
-    // zero-line label
-    svg += `<text x="${m.l-8}" y="${zeroY+4}" text-anchor="end" fill="#94a3b8" font-size="10" font-weight="bold">0</text>`;
-
-    // filled area — above zero = Alex ahead (blue), below zero = Stefan ahead (pink)
-    for (let i = 0; i < gaps.length - 1; i++) {
-      const g0 = gaps[i], g1 = gaps[i+1];
-      const x0 = X(i), x1 = X(i+1);
-      const y0v = Y(g0), y1v = Y(g1);
-
-      // if they cross zero, split at crossing
-      if ((g0 >= 0) !== (g1 >= 0)) {
-        const t = Math.abs(g0) / (Math.abs(g0) + Math.abs(g1));
-        const xm = x0 + t * (x1 - x0);
-        // first half
-        const col0 = g0 >= 0 ? 'rgba(96,165,250,0.35)' : 'rgba(244,114,182,0.35)';
-        svg += `<polygon points="${x0},${y0v} ${xm},${zeroY} ${xm},${zeroY} ${x0},${zeroY}" fill="${col0}"/>`;
-        // second half
-        const col1 = g1 >= 0 ? 'rgba(96,165,250,0.35)' : 'rgba(244,114,182,0.35)';
-        svg += `<polygon points="${xm},${zeroY} ${x1},${y1v} ${x1},${zeroY} ${xm},${zeroY}" fill="${col1}"/>`;
+    // Washes on each side of zero, split where the line crosses it
+    const z = y(0);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], xa = x(a.lap), xb = x(b.lap);
+      const side = g => (g >= 0 ? 'wash-hl' : 'wash-cmp');
+      if ((a.gap >= 0) !== (b.gap >= 0)) {
+        const xm = xa + (xb - xa) * Math.abs(a.gap) / (Math.abs(a.gap) + Math.abs(b.gap));
+        svg.append(sv('polygon', { class: side(a.gap), points: `${xa},${z} ${xa},${y(a.gap)} ${xm},${z}` }));
+        svg.append(sv('polygon', { class: side(b.gap), points: `${xm},${z} ${xb},${y(b.gap)} ${xb},${z}` }));
       } else {
-        const col = g0 >= 0 ? 'rgba(96,165,250,0.35)' : 'rgba(244,114,182,0.35)';
-        svg += `<polygon points="${x0},${y0v} ${x1},${y1v} ${x1},${zeroY} ${x0},${zeroY}" fill="${col}"/>`;
+        svg.append(sv('polygon', { class: side(a.gap), points: `${xa},${z} ${xa},${y(a.gap)} ${xb},${y(b.gap)} ${xb},${z}` }));
       }
     }
+    svg.append(sv('path', { class: 'line ink', d: linePath(pts.map(p => ({ x: x(p.lap), y: y(p.gap) }))) }));
+    const leader = g => (g > 0.005 ? 'hl' : g < -0.005 ? 'cmp' : 'ctx');
+    pts.forEach(p => svg.append(sv('circle', { class: `f-${leader(p.gap)} ring`, cx: x(p.lap), cy: y(p.gap), r: 4 })));
 
-    // main gap line
-    let d = '';
-    gaps.forEach((g, i) => { d += (i === 0 ? 'M' : 'L') + X(i) + ',' + Y(g) + ' '; });
-    svg += `<path d="${d}" fill="none" stroke="#e2e8f0" stroke-width="2.5"/>`;
+    svg.append(sv('text', { class: 'tick', x: m.l + 8, y: m.t + 12 }, `▲ ${name(state.hl)} ahead`));
+    svg.append(sv('text', { class: 'tick', x: m.l + 8, y: H - m.b - 8 }, `▼ ${name(state.cmp)} ahead`));
+    const last = pts.at(-1);
+    const winnerName = last.gap > 0 ? name(state.hl) : name(state.cmp);
+    endLabels(svg, [{ x0: x(last.lap), y: y(last.gap), text: winnerName, sub: `+${Math.abs(last.gap).toFixed(2)} s` }], x(last.lap) + 10);
 
-    // dots
-    gaps.forEach((g, i) => {
-      const col = g > 0.05 ? '#60a5fa' : g < -0.05 ? '#f472b6' : '#e2e8f0';
-      svg += `<circle cx="${X(i)}" cy="${Y(g)}" r="4" fill="${col}"/>`;
+    bindCrosshair(svg, {
+      xs: pts.map(p => x(p.lap)), top: m.t, bottom: H - m.b, left: m.l, right: width - m.r,
+      content: i => {
+        const p = pts[i], who = p.gap > 0 ? state.hl : state.cmp;
+        const flag = (CONFIG.yellowFlags.Race || []).includes(p.lap) ? ' · yellow flag' : '';
+        return {
+          title: `After lap ${p.lap}${flag}`,
+          rows: [
+            { value: `${Math.abs(p.gap).toFixed(2)} s`, label: `${name(who)} ahead`, em: true },
+            { cls: 'hl', value: secs(p.a), label: `${name(state.hl)} lap time` },
+            { cls: 'cmp', value: secs(p.b), label: `${name(state.cmp)} lap time` },
+          ],
+          dots: [{ y: y(p.gap), cls: leader(p.gap) }],
+        };
+      },
     });
+    return svg;
+  },
+  table: () => {
+    if (!state.cmp) return { cols: [], rows: [] };
+    return {
+      cols: [
+        { label: 'Lap', num: true, get: p => p.lap },
+        { label: `${name(state.hl)} lap`, num: true, get: p => f2(p.a) },
+        { label: `${name(state.cmp)} lap`, num: true, get: p => f2(p.b) },
+        { label: 'Ahead', get: p => (p.gap > 0 ? name(state.hl) : p.gap < 0 ? name(state.cmp) : 'level') },
+        { label: 'Gap', num: true, get: p => `${Math.abs(p.gap).toFixed(2)} s` },
+      ],
+      rows: headToHead(state.hl, state.cmp),
+    };
+  },
+};
 
-    // annotations
-    annotations.forEach(a => {
-      const i = a.lap - 1;
-      const g = gaps[i];
-      const cx = X(i);
-      const cy = Y(g);
-      const above = g >= 0;
-      const tyBase = above ? cy - 14 : cy + 22;
-      svg += `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${above ? cy - 8 : cy + 8}" stroke="#64748b" stroke-width="1" stroke-dasharray="3,2"/>`;
-      svg += `<text x="${cx}" y="${tyBase}" text-anchor="middle" fill="#cbd5e1" font-size="9">${a.text}</text>`;
+// 3 ─ Lap times per session (one factory, three charts)
+function lapChart(sessionId, { full = false } = {}) {
+  return {
+    section: sessionId === 'Race' ? 'Race' : 'Training and qualifying',
+    full,
+    title: () => `${sessionId} lap times`,
+    sub: () => `Every lap, all drivers · lower is faster`,
+    legend: () => emphasisLegend('line'),
+    note: () => `The y axis stops at ${CONFIG.lapAxisMax} s, so slow laps (starts, traffic, spins) leave the top of the chart. ▲ marks one for the selected drivers; hover or open the table for every value.`,
+    render(width) {
+      const S = D.sessions[sessionId], n = S.laps.length;
+      const H = full ? 300 : 260, m = { t: 16, r: 124, b: 30, l: 44 };
+      const yMin = D.lapAxisMin, yMax = CONFIG.lapAxisMax;
+      const x = lin(1, n, m.l, width - m.r), y = lin(yMin, yMax, H - m.b, m.t);
+      const svg = svgRoot(width, H, `${sessionId} lap times for all drivers.`);
+      yGrid(svg, ticks(yMin, yMax, 6), y, m.l, width - m.r, t => `${t}`);
+      svg.append(sv('line', { class: 'axisline', x1: m.l, x2: width - m.r, y1: H - m.b + 0.5, y2: H - m.b + 0.5 }));
+      const xStep = width / n < 34 ? 2 : 1;
+      S.laps.forEach(l => { if ((l - 1) % xStep === 0) svg.append(sv('text', { class: 'tick', x: x(l), y: H - m.b + 18, 'text-anchor': 'middle' }, String(l))); });
+      svg.append(sv('text', { class: 'tick', x: m.l - 8, y: H - m.b + 18, 'text-anchor': 'end' }, 'Lap'));
+      flagMarkers(svg, sessionId, x, m.t, H - m.b);
+
+      const clipId = `clip-${sessionId}`;
+      const defs = sv('defs'), clip = sv('clipPath', { id: clipId });
+      clip.append(sv('rect', { x: m.l - 6, y: m.t, width: width - m.l - m.r + 12, height: H - m.b - m.t }));
+      defs.append(clip); svg.append(defs);
+      const plot = sv('g', { 'clip-path': `url(#${clipId})` });
+      svg.append(plot);
+
+      const labels = [];
+      for (const k of drawOrder(S.karts)) {
+        const cls = role(k), t = S.times[k];
+        plot.append(sv('path', { class: `line s-${cls}${cls === 'ctx' ? ' ctx' : ''}`, d: linePath(t.map((v, i) => (v == null ? null : { x: x(i + 1), y: y(v) }))) }));
+        if (cls === 'ctx') continue;
+        t.forEach((v, i) => { if (v != null && v > yMax) svg.append(sv('path', { class: `f-${cls}`, d: `M${x(i + 1) - 4},${m.t + 7}L${x(i + 1) + 4},${m.t + 7}L${x(i + 1)},${m.t}Z` })); });
+        const st = S.stats[k];
+        if (st.best != null) svg.append(sv('circle', { class: `f-${cls} ring`, cx: x(st.bestLap), cy: y(st.best), r: 4 }));
+        const lastI = t.map((v, i) => (v == null ? -1 : i)).filter(i => i >= 0).at(-1);
+        labels.push({ x0: x(lastI + 1), y: y(Math.min(t[lastI], yMax)), text: name(k), sub: `best ${f2(st.best)}` });
+      }
+      endLabels(svg, labels, width - m.r + 10);
+
+      bindCrosshair(svg, {
+        xs: S.laps.map(l => x(l)), top: m.t, bottom: H - m.b, left: m.l, right: width - m.r,
+        content: i => {
+          const lap = S.laps[i];
+          const order = S.karts.filter(k => S.times[k][i] != null).sort((a, b) => S.times[a][i] - S.times[b][i]);
+          const flag = (CONFIG.yellowFlags[sessionId] || []).includes(lap) ? ' · yellow flag' : '';
+          return {
+            title: `${sessionId} · lap ${lap}${flag}`,
+            rows: order.map(k => ({ cls: role(k), value: f2(S.times[k][i]), label: name(k), em: role(k) !== 'ctx' })),
+            dots: order.filter(k => role(k) !== 'ctx' && S.times[k][i] <= yMax).map(k => ({ y: y(S.times[k][i]), cls: role(k) })),
+          };
+        },
+      });
+      return svg;
+    },
+    table: () => {
+      const S = D.sessions[sessionId];
+      return {
+        cols: [{ label: 'Lap', num: true, get: l => l }, ...S.karts.map(k => ({ label: name(k), num: true, get: l => f2(S.times[k][l - 1]), role: k }))],
+        rows: S.laps,
+      };
+    },
+  };
+}
+CHARTS['race-laps'] = lapChart('Race', { full: true });
+CHARTS['training-laps'] = lapChart('Training');
+CHARTS['qualifying-laps'] = lapChart('Qualifying');
+
+// 4 ─ Pace across the day: slope chart Training → Qualifying → Race
+CHARTS['pace'] = {
+  section: 'Across the day',
+  title: () => 'Pace through the day',
+  sub: () => (state.pace === 'best' ? 'Best lap in each session' : 'Median lap in each session') + ' · lower is faster',
+  tools: () => segmented('pace', [['best', 'Best lap'], ['median', 'Median lap']], state.pace, v => { state.pace = v; renderCard('pace'); }),
+  legend: () => emphasisLegend('line'),
+  value: (k, id) => D.sessions[id].stats[k][state.pace],
+  render(width) {
+    const ids = CONFIG.sessions.map(s => s.id);
+    const H = 320, m = { t: 30, r: 132, b: 12, l: 44 };
+    const vals = D.karts.flatMap(k => ids.map(id => this.value(k, id)));
+    const tv = ticks(Math.floor(Math.min(...vals)), Math.ceil(Math.max(...vals)), 6);
+    const lo = Math.min(tv[0], Math.floor(Math.min(...vals))), hi = Math.max(tv.at(-1), Math.ceil(Math.max(...vals)));
+    const x = lin(0, ids.length - 1, m.l + 24, width - m.r), y = lin(lo, hi, H - m.b, m.t);
+    const svg = svgRoot(width, H, 'Lap time per driver in Training, Qualifying and Race.');
+    yGrid(svg, tv, y, m.l, width - m.r + 8, t => `${t}`);
+    ids.forEach((id, i) => {
+      svg.append(sv('line', { class: 'axisline', x1: Math.round(x(i)) + 0.5, x2: Math.round(x(i)) + 0.5, y1: m.t, y2: H - m.b }));
+      svg.append(sv('text', { class: 'tick', x: x(i), y: m.t - 12, 'text-anchor': 'middle' }, id));
     });
+    const labels = [];
+    for (const k of drawOrder(D.karts)) {
+      const cls = role(k), pts = ids.map((id, i) => ({ x: x(i), y: y(this.value(k, id)) }));
+      svg.append(sv('path', { class: `line s-${cls}${cls === 'ctx' ? ' ctx' : ''}`, d: linePath(pts) }));
+      if (cls === 'ctx') continue;
+      pts.forEach(p => svg.append(sv('circle', { class: `f-${cls} ring`, cx: p.x, cy: p.y, r: 4 })));
+      labels.push({ x0: pts.at(-1).x, y: pts.at(-1).y, text: name(k), sub: f2(this.value(k, 'Race')) });
+    }
+    endLabels(svg, labels, width - m.r + 14);
+    bindCrosshair(svg, {
+      xs: ids.map((_, i) => x(i)), top: m.t, bottom: H - m.b, left: m.l, right: width - m.r + 8,
+      content: i => {
+        const id = ids[i], order = [...D.karts].sort((a, b) => this.value(a, id) - this.value(b, id));
+        return {
+          title: `${id} · ${state.pace === 'best' ? 'best lap' : 'median lap'}`,
+          rows: order.map(k => ({ cls: role(k), value: f2(this.value(k, id)), label: name(k), em: role(k) !== 'ctx' })),
+          dots: order.filter(k => role(k) !== 'ctx').map(k => ({ y: y(this.value(k, id)), cls: role(k) })),
+        };
+      },
+    });
+    return svg;
+  },
+  table() {
+    const ids = CONFIG.sessions.map(s => s.id);
+    return {
+      cols: [{ label: 'Driver', get: k => name(k) }, ...ids.map(id => ({ label: id, num: true, get: k => f2(this.value(k, id)) })),
+        { label: 'Training → Race', num: true, get: k => `${signed(this.value(k, 'Race') - this.value(k, 'Training'))} s` }],
+      rows: D.karts, key: k => k,
+    };
+  },
+};
 
-    // zone labels
-    svg += `<text x="${m.l+8}" y="${m.t+14}" fill="#60a5fa" font-size="11" font-weight="bold">Alex ahead</text>`;
-    svg += `<text x="${m.l+8}" y="${height-m.b-8}" fill="#f472b6" font-size="11" font-weight="bold">Stefan ahead</text>`;
+// 5 ─ Race consistency: horizontal box plots of the running laps
+CHARTS['consistency'] = {
+  section: 'Across the day',
+  title: () => 'Race consistency',
+  sub: () => 'Spread of race laps 2–17, steadiest first',
+  legend: () => emphasisLegend('rect'),
+  note: () => 'Box: middle half of the laps, with the median as a gap. Whiskers reach the slowest and fastest laps within 1.5× the box width; dots beyond them are outlier laps. σ is the standard deviation.',
+  rows: () => D.karts.filter(k => D.sessions.Race.stats[k].std != null).sort((a, b) => D.sessions.Race.stats[a].std - D.sessions.Race.stats[b].std),
+  render(width) {
+    const rows = this.rows(), R = D.sessions.Race.stats;
+    const rowH = 28, bh = 14, m = { t: 4, r: 64, b: 28, l: 84 };
+    const H = m.t + rows.length * rowH + m.b;
+    const all = rows.flatMap(k => R[k].runValues);
+    const lo = Math.floor(Math.min(...all)), hi = Math.ceil(Math.max(...all));
+    const x = lin(lo, hi, m.l, width - m.r);
+    const svg = svgRoot(width, H, 'Race lap time spread per driver.');
+    for (const t of ticks(lo, hi, 7)) {
+      svg.append(sv('line', { class: 'gridline', x1: Math.round(x(t)) + 0.5, x2: Math.round(x(t)) + 0.5, y1: m.t, y2: H - m.b }));
+      svg.append(sv('text', { class: 'tick', x: x(t), y: H - m.b + 18, 'text-anchor': 'middle' }, `${t} s`));
+    }
+    rows.forEach((k, i) => {
+      const s = R[k], cls = role(k), y0 = m.t + i * rowH, cy = y0 + rowH / 2;
+      const iqr = s.q3 - s.q1;
+      const inside = s.runValues.filter(v => v >= s.q1 - 1.5 * iqr && v <= s.q3 + 1.5 * iqr);
+      const wLo = Math.min(...inside), wHi = Math.max(...inside);
+      const outliers = s.runValues.filter(v => v < wLo || v > wHi);
+      if (cls !== 'ctx') svg.append(sv('rect', { class: 'row-wash', x: 0, y: y0 + 1, width, height: rowH - 2, rx: 6 }));
+      svg.append(sv('text', { class: 'lbl' + (cls !== 'ctx' ? ' strong' : ''), x: m.l - 10, y: cy + 4, 'text-anchor': 'end' }, name(k)));
+      const g = sv('g', { class: 'mark' });
+      g.append(sv('line', { class: `s-${cls}`, 'stroke-width': 1.5, x1: x(wLo), x2: x(wHi), y1: cy, y2: cy }));
+      g.append(sv('rect', { class: `f-${cls}`, x: x(s.q1), y: cy - bh / 2, width: Math.max(2, x(s.q3) - x(s.q1)), height: bh, rx: 3 }));
+      g.append(sv('line', { class: 'median', x1: x(s.runMedian), x2: x(s.runMedian), y1: cy - bh / 2, y2: cy + bh / 2 }));
+      outliers.forEach(v => g.append(sv('circle', { class: `f-${cls} ring`, cx: x(v), cy, r: 4 })));
+      svg.append(g);
+      svg.append(sv('text', { class: 'lbl2', x: width - m.r + 12, y: cy + 4 }, `σ ${f2(s.std)}`));
+      const hit = sv('rect', { class: 'hit', x: 0, y: y0, width, height: rowH });
+      svg.append(hit);
+      bindMark(hit, [g], () => ({
+        title: `${name(k)} · race laps 2–${D.sessions.Race.laps.length}`,
+        rows: [
+          { value: secs(s.runMedian), label: 'median lap' },
+          { value: `${f2(s.q1)}–${f2(s.q3)}`, label: 'middle half of laps' },
+          { value: `${f2(s.std)} s`, label: 'standard deviation' },
+          { value: secs(Math.min(...s.runValues)), label: 'fastest' },
+          { value: secs(Math.max(...s.runValues)), label: 'slowest' },
+        ],
+      }));
+    });
+    return svg;
+  },
+  table() {
+    const R = D.sessions.Race.stats;
+    return {
+      cols: [
+        { label: 'Driver', get: k => name(k) },
+        { label: 'σ', num: true, get: k => f2(R[k].std) },
+        { label: 'Median', num: true, get: k => f2(R[k].runMedian) },
+        { label: 'Lower quartile', num: true, get: k => f2(R[k].q1) },
+        { label: 'Upper quartile', num: true, get: k => f2(R[k].q3) },
+        { label: 'Fastest', num: true, get: k => f2(Math.min(...R[k].runValues)) },
+        { label: 'Slowest', num: true, get: k => f2(Math.max(...R[k].runValues)) },
+      ],
+      rows: this.rows(), key: k => k,
+    };
+  },
+};
 
-    return svg + `</svg>`;
+// 6 ─ All numbers in one sortable table
+CHARTS['results'] = {
+  section: 'All numbers',
+  full: true,
+  tableOnly: true,
+  title: () => 'Results',
+  sub: () => 'Click a column to sort · small numbers are the best-lap rank in that session',
+  render: null,
+  table() {
+    const R = D.sessions.Race.stats, T = D.sessions.Training.stats, Q = D.sessions.Qualifying.stats;
+    const byK = Object.fromEntries(D.classification.map(r => [r.k, r]));
+    const rows = D.karts.map(k => ({
+      k, pos: byK[k].pos, total: byK[k].lapsDown ? Infinity : byK[k].total, gap: byK[k].gap,
+      lapsDown: byK[k].lapsDown, rBest: R[k].best, rMed: R[k].runMedian, rStd: R[k].std, qBest: Q[k].best, tBest: T[k].best,
+    }));
+    const cols = [
+      { key: 'pos', label: 'Pos', num: true, get: r => r.pos },
+      { key: 'name', label: 'Driver', get: r => `${name(r.k)} (${r.k})`, sortVal: r => name(r.k) },
+      { key: 'total', label: 'Race time', num: true, get: r => clock(D.sessions.Race.stats[r.k].total) + (r.lapsDown ? ` (${r.lapsDown} lap down)` : '') },
+      { key: 'gap', label: 'Gap', num: true, get: r => (r.lapsDown ? '—' : r.gap === 0 ? '—' : `+${r.gap.toFixed(2)}`), sortVal: r => (r.lapsDown ? Infinity : r.gap) },
+      { key: 'rBest', label: 'Race best', num: true, get: r => f2(r.rBest), rank: r => D.rank.Race[r.k] },
+      { key: 'rMed', label: 'Race median', num: true, get: r => f2(r.rMed) },
+      { key: 'rStd', label: 'Race σ', num: true, get: r => f2(r.rStd) },
+      { key: 'qBest', label: 'Qualifying best', num: true, get: r => f2(r.qBest), rank: r => D.rank.Qualifying[r.k] },
+      { key: 'tBest', label: 'Training best', num: true, get: r => f2(r.tBest), rank: r => D.rank.Training[r.k] },
+    ];
+    const col = cols.find(c => c.key === state.sort.key) || cols[0];
+    const sv_ = col.sortVal || (r => r[col.key]);
+    rows.sort((a, b) => (sv_(a) > sv_(b) ? 1 : sv_(a) < sv_(b) ? -1 : 0) * state.sort.dir);
+    return { cols, rows, key: r => r.k, sortable: true };
+  },
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Rendering
+// ─────────────────────────────────────────────────────────────────────────────
+function segmented(id, options, current, onPick) {
+  const wrap = el('div', { class: 'seg', role: 'group' });
+  for (const [value, label] of options) {
+    const b = el('button', { type: 'button', 'aria-pressed': String(value === current) }, label);
+    b.addEventListener('click', () => onPick(value));
+    wrap.append(b);
+  }
+  return wrap;
+}
+
+function renderLegend(items) {
+  const box = el('div', { class: 'legend' });
+  for (const it of items) {
+    const item = el('span', { class: 'item' });
+    item.append(el('span', { class: `key ${it.cls}${it.shape === 'rect' ? ' rect' : ''}` }), document.createTextNode(it.label));
+    box.append(item);
+  }
+  return box;
+}
+
+function renderTable(spec, id) {
+  const wrap = el('div', { class: 'table-wrap' });
+  if (!spec.cols.length) return wrap;
+  const table = el('table');
+  const thead = el('thead'), hr = el('tr');
+  for (const c of spec.cols) {
+    const th = el('th', { class: (c.num ? 'num' : '') + (spec.sortable ? ' sortable' : ''), scope: 'col' }, c.label);
+    if (spec.sortable) {
+      if (state.sort.key === c.key) th.setAttribute('aria-sort', state.sort.dir > 0 ? 'ascending' : 'descending');
+      th.tabIndex = 0;
+      const sort = () => { state.sort = { key: c.key, dir: state.sort.key === c.key ? -state.sort.dir : 1 }; renderCard(id); };
+      th.addEventListener('click', sort);
+      th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sort(); } });
+    }
+    if (c.role) th.classList.add(`${role(c.role)}-col`);
+    hr.append(th);
+  }
+  thead.append(hr); table.append(thead);
+  const tbody = el('tbody');
+  for (const r of spec.rows) {
+    const tr = el('tr');
+    const k = spec.key ? spec.key(r) : null;
+    if (k && role(k) !== 'ctx') tr.className = `${role(k)}-row`;
+    for (const c of spec.cols) {
+      const td = el('td', { class: c.num ? 'num' : '' }, String(c.get(r)));
+      if (c.rank) { const rk = c.rank(r); if (rk) td.append(el('span', { class: 'rank' }, `P${rk}`)); }
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(tbody); wrap.append(table);
+  return wrap;
+}
+
+function renderCard(id) {
+  const def = CHARTS[id], card = document.getElementById(`card-${id}`);
+  if (!card) return;
+  hideTip();
+  $('.card-title', card).textContent = def.title();
+  $('.sub', card).textContent = def.sub();
+  const tools = $('.card-tools', card);
+  tools.replaceChildren();
+  if (def.tools) tools.append(def.tools());
+  const view = def.tableOnly ? 'table' : (state.view[id] || 'chart');
+  if (!def.tableOnly) {
+    tools.append(segmented(id, [['chart', 'Chart'], ['table', 'Table']], view, v => { state.view[id] = v; renderCard(id); }));
+  }
+  const legendSlot = $('.legend-slot', card);
+  legendSlot.replaceChildren();
+  if (view === 'chart' && def.legend) legendSlot.append(renderLegend(def.legend()));
+  const body = $('.chart', card);
+  body.replaceChildren();
+  if (view === 'chart') body.append(def.render(Math.max(280, Math.floor(body.clientWidth))));
+  else body.append(renderTable(def.table(), id));
+  $('.note', card).textContent = view === 'chart' && def.note ? def.note() : '';
+}
+
+function renderAll() { Object.keys(CHARTS).forEach(renderCard); }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Page scaffold: headline numbers, filters, cards
+// ─────────────────────────────────────────────────────────────────────────────
+function tile({ label, value, detail, hero = false }) {
+  const t = el('div', { class: 'tile' + (hero ? ' hero' : '') });
+  t.append(el('div', { class: 'label' }, label), el('div', { class: 'value' }, value));
+  const d = el('div', { class: 'detail' });
+  for (const part of detail) d.append(typeof part === 'string' ? document.createTextNode(part) : part);
+  t.append(d);
+  return t;
+}
+const who = text => el('span', { class: 'who' }, text);
+
+function headline() {
+  const S = D.sessions, karts = D.karts, c = D.classification;
+  const second = c[1];
+  const pole = karts.reduce((b, k) => (S.Qualifying.stats[k].best < S.Qualifying.stats[b].best ? k : b));
+  let fastest = null;
+  for (const { id } of CONFIG.sessions) for (const k of karts) {
+    const s = S[id].stats[k];
+    if (s.best != null && (!fastest || s.best < fastest.t)) fastest = { k, id, t: s.best, lap: s.bestLap };
+  }
+  const steadiest = CHARTS.consistency.rows()[0];
+  const avgBest = id => mean(karts.map(k => S[id].stats[k].best));
+  const gain = avgBest('Race') - avgBest('Training');
+
+  const improved = karts.map(k => ({ k, d: S.Race.stats[k].best - S.Training.stats[k].best })).sort((a, b) => a.d - b.d)[0];
+  let closest = null;
+  for (let i = 1; i < c.length; i++) {
+    if (c[i].lapsDown || c[i - 1].lapsDown) continue;
+    const d = c[i].total - c[i - 1].total;
+    if (!closest || d < closest.d) closest = { a: c[i - 1], b: c[i], d };
+  }
+  let odd = null;
+  for (const { id } of CONFIG.sessions) for (const k of karts) {
+    const s = S[id].stats[k];
+    S[id].times[k].forEach((t, i) => {
+      if (t == null || (id === 'Race' && i === 0)) return;
+      const over = t - s.median;
+      if (!odd || over > odd.over) odd = { k, id, lap: i + 1, t, over };
+    });
   }
 
-  app.insertAdjacentHTML('beforeend', `
-    <div class="card wide">
-      <h2>Race Battle: Alex vs Stefan 🏁</h2>
-      <p class="muted small">On-track gap across all 17 laps, corrected for grid offset (Alex started 1.38 s ahead as P1). Positive = Alex ahead. Negative = Stefan ahead.</p>
-      ${battleChart(gaps)}
-      <div class="legend" style="margin-top:10px">
-        <span class="item"><span class="sw" style="background:#60a5fa"></span>Alex ahead</span>
-        <span class="item"><span class="sw" style="background:#f472b6"></span>Stefan ahead</span>
-      </div>
-    </div>
-  `);
-})();
+  const frag = document.createDocumentFragment();
+  frag.append(el('h2', {}, 'The day in numbers'));
+  const row1 = el('div', { class: 'tiles' });
+  row1.append(
+    tile({ hero: true, label: `Race winner · ${name(D.winner.k)} (${D.winner.k})`, value: clock(D.winner.total),
+      detail: [`${D.maxLaps} laps · `, who(`${(second.total - D.winner.total).toFixed(2)} s`), ` ahead of ${name(second.k)}`] }),
+    tile({ label: 'Pole position', value: secs(S.Qualifying.stats[pole].best), detail: [who(name(pole)), ` · Qualifying lap ${S.Qualifying.stats[pole].bestLap}`] }),
+    tile({ label: 'Fastest lap of the day', value: secs(fastest.t), detail: [who(name(fastest.k)), ` · ${fastest.id} lap ${fastest.lap}`] }),
+    tile({ label: 'Field got faster', value: `${signed(gain)} s`, detail: [`Average best lap, Training ${f2(avgBest('Training'))} → Race ${f2(avgBest('Race'))}`] }),
+    tile({ label: 'Steadiest in the race', value: `σ ${f2(D.sessions.Race.stats[steadiest].std)} s`, detail: [who(name(steadiest)), ' · laps 2–17'] }),
+  );
+  frag.append(row1);
+  const row2 = el('div', { class: 'tiles three', style: 'margin-top:16px' });
+  row2.append(
+    tile({ label: 'Most improved', value: `${signed(improved.d)} s`, detail: [who(name(improved.k)), ` · best lap ${f2(S.Training.stats[improved.k].best)} → ${f2(S.Race.stats[improved.k].best)}`] }),
+    tile({ label: 'Closest finish', value: `${closest.d.toFixed(2)} s`, detail: [who(name(closest.a.k)), ` P${closest.a.pos} vs `, who(name(closest.b.k)), ` P${closest.b.pos} after ${D.maxLaps} laps`] }),
+    tile({ label: 'Slowest lap of the day', value: secs(odd.t), detail: [who(name(odd.k)), ` · ${odd.id} lap ${odd.lap}, ${odd.over.toFixed(1)} s slower than a typical lap`] }),
+  );
+  frag.append(row2);
+  return frag;
+}
 
-// ── Podium + Key Facts (injected at TOP of #app) ────────────────────────────
-(function(){
-  const podiumHTML = `
-    <div class="card wide" style="margin-bottom:0">
-      <h2 style="margin-bottom:16px">🏆 Race Podium</h2>
-      <div style="display:flex;align-items:flex-end;justify-content:center;gap:12px;padding:0 40px 0">
-        <!-- P2 Alex -->
-        <div style="flex:1;max-width:200px;text-align:center">
-          <div style="font-size:28px;margin-bottom:4px">🥈</div>
-          <div style="font-weight:700;font-size:16px">Alex</div>
-          <div class="muted small">K08</div>
-          <div style="background:#94a3b8;border-radius:10px 10px 0 0;height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:10px">
-            <div style="font-size:32px;font-weight:900;color:#0f172a">P2</div>
-            <div style="font-size:11px;color:#0f172a;opacity:0.8">+1.38 s</div>
-          </div>
-        </div>
-        <!-- P1 Stefan -->
-        <div style="flex:1;max-width:200px;text-align:center">
-          <div style="font-size:36px;margin-bottom:4px">🥇</div>
-          <div style="font-weight:700;font-size:18px">Stefan</div>
-          <div class="muted small">K07</div>
-          <div style="background:#f59e0b;border-radius:10px 10px 0 0;height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:10px">
-            <div style="font-size:38px;font-weight:900;color:#0f172a">P1</div>
-            <div style="font-size:11px;color:#0f172a;opacity:0.8">18:59.98 (1139.98 s)</div>
-          </div>
-        </div>
-        <!-- P3 Gerald -->
-        <div style="flex:1;max-width:200px;text-align:center">
-          <div style="font-size:24px;margin-bottom:4px">🥉</div>
-          <div style="font-weight:700;font-size:15px">Gerald</div>
-          <div class="muted small">K06</div>
-          <div style="background:#cd7f32;border-radius:10px 10px 0 0;height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;margin-top:10px">
-            <div style="font-size:28px;font-weight:900;color:#0f172a">P3</div>
-            <div style="font-size:11px;color:#0f172a;opacity:0.8">+13.51 s</div>
-          </div>
-        </div>
-      </div>
-    </div>
+function filters() {
+  const bar = el('div', { class: 'filters', role: 'group', 'aria-label': 'Driver selection' });
+  const mk = (label, keyCls, id, allowNone) => {
+    const lab = el('label');
+    lab.append(el('span', { class: `key ${keyCls}` }), document.createTextNode(label));
+    const sel = el('select', { id });
+    if (allowNone) sel.append(el('option', { value: '' }, 'Nobody'));
+    for (const k of D.karts) sel.append(el('option', { value: k }, `${name(k)} (${k})`));
+    lab.append(sel);
+    return { lab, sel };
+  };
+  const a = mk('Highlight', 'hl', 'f-hl', false), b = mk('Compare with', 'cmp', 'f-cmp', true);
+  a.sel.value = state.hl; b.sel.value = state.cmp || '';
+  a.sel.addEventListener('change', () => { state.hl = a.sel.value; if (state.cmp === state.hl) { state.cmp = null; b.sel.value = ''; } renderAll(); });
+  b.sel.addEventListener('change', () => { state.cmp = b.sel.value && b.sel.value !== state.hl ? b.sel.value : null; b.sel.value = state.cmp || ''; renderAll(); });
+  bar.append(a.lab, b.lab);
+  return bar;
+}
 
-    <div class="card wide">
-      <h2>📊 Key Facts</h2>
-      <div class="stats">
-        <div class="stat">
-          <div class="muted small">Stefan's race-winning lap</div>
-          <div class="big">Lap 17</div>
-          <div>64.31 s — his personal best of the entire day, set on the very last lap to steal the win</div>
-        </div>
-        <div class="stat">
-          <div class="muted small">Alex in Training</div>
-          <div class="big">66.19 s</div>
-          <div>Fastest Training lap of anyone — already at race pace while others were still warming up</div>
-        </div>
-        <div class="stat">
-          <div class="muted small">Most improved</div>
-          <div class="big">Marcus</div>
-          <div>−4.61 s from Training to Race best (73.78 → 69.17 s)</div>
-        </div>
-        <div class="stat">
-          <div class="muted small">Closest non-podium battle</div>
-          <div class="big">0.13 s</div>
-          <div>Peter (1158.36 s) vs Nino (1158.49 s) — P5 vs P6 after 17 laps</div>
-        </div>
-        <div class="stat">
-          <div class="muted small">Mystery lap</div>
-          <div class="big">96.41 s</div>
-          <div>Nino, Qualifying lap 2 — +29 s over his normal pace. Spin, contact, or blocked.</div>
-        </div>
-        <div class="stat">
-          <div class="muted small">Track evolution</div>
-          <div class="big">−2.84 s</div>
-          <div>Average best lap improvement from Training (69.22 s) to Race (66.38 s) across the whole field</div>
-        </div>
-        <div class="stat">
-          <div class="muted small">Most consistent in race</div>
-          <div class="big">Gerald</div>
-          <div>±0.53 s std dev — robot-level consistency across 17 laps</div>
-        </div>
-      </div>
-    </div>
-  `;
-  app.insertAdjacentHTML('afterbegin', podiumHTML);
+function cardShell(id) {
+  const def = CHARTS[id];
+  const card = el('section', { class: 'card' + (def.full ? ' full' : ''), id: `card-${id}` });
+  const head = el('div', { class: 'card-head' });
+  const titles = el('div');
+  titles.append(el('h3', { class: 'card-title' }), el('p', { class: 'sub' }));
+  head.append(titles, el('div', { class: 'card-tools' }));
+  card.append(head, el('div', { class: 'legend-slot' }), el('div', { class: 'chart' }), el('p', { class: 'note' }));
+  return card;
+}
+
+function scaffold() {
+  const app = $('#app');
+  app.replaceChildren(filters(), headline());
+  let grid = null, section = null;
+  for (const id of Object.keys(CHARTS)) {
+    const def = CHARTS[id];
+    if (def.section !== section) {
+      section = def.section;
+      app.append(el('h2', {}, section));
+      grid = el('div', { class: 'grid' });
+      app.append(grid);
+    }
+    grid.append(cardShell(id));
+  }
+  renderAll();
+  let lastW = innerWidth, raf = 0;
+  addEventListener('resize', () => {
+    if (innerWidth === lastW) return;
+    lastW = innerWidth; cancelAnimationFrame(raf); raf = requestAnimationFrame(renderAll);
+  });
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Theme switch (Auto follows the operating system)
+// ─────────────────────────────────────────────────────────────────────────────
+function initTheme() {
+  const buttons = [...document.querySelectorAll('#theme button')];
+  const current = () => document.documentElement.dataset.theme || 'auto';
+  const sync = () => buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeValue === current())));
+  buttons.forEach(b => b.addEventListener('click', () => {
+    const v = b.dataset.themeValue;
+    if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v;
+    try { localStorage.setItem('karting-theme', v); } catch (e) { /* private mode */ }
+    sync();
+  }));
+  sync();
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Boot
+// ─────────────────────────────────────────────────────────────────────────────
+(async function boot() {
+  initTheme();
+  try {
+    const raw = {};
+    await Promise.all(CONFIG.sessions.map(async s => {
+      const res = await fetch(s.file);
+      if (!res.ok) throw new Error(`${s.file}: HTTP ${res.status}`);
+      raw[s.id] = parseCsv(await res.text());
+    }));
+    D = buildModel(raw);
+    scaffold();
+  } catch (err) {
+    const box = $('#app');
+    box.replaceChildren(
+      el('p', { class: 'empty' }, `Could not load the lap times (${err.message}).`),
+      el('p', { class: 'empty', style: 'padding-top:0' }, 'The page reads chrono1.csv, chrono2.csv and race.csv next to it, so it has to be served over HTTP, for example with “python -m http.server” in this folder, not opened as a file.'),
+    );
+  }
 })();
